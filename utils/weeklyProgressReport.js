@@ -163,6 +163,20 @@ export async function getWeeklyProgressReport(referenceDate = new Date()) {
   const moodBreakdown = moodBreakdownForWeek(moodLogs, weekKeys);
   const topMood = moodBreakdown[0] || null;
 
+  let achievementsUnlockedThisWeek = 0;
+  try {
+    const { loadAchievementsState } = require('./storage');
+    const state = await loadAchievementsState();
+    const unlocked = state?.unlocked && typeof state.unlocked === 'object' ? state.unlocked : {};
+    achievementsUnlockedThisWeek = Object.values(unlocked).filter((item) => {
+      const when = item?.unlockedAt || item?.date || item?.earnedAt;
+      const key = entryDateKey(when);
+      return key && weekKeys.includes(key);
+    }).length;
+  } catch {
+    achievementsUnlockedThisWeek = 0;
+  }
+
   const report = {
     weekStart,
     weekEnd,
@@ -176,9 +190,38 @@ export async function getWeeklyProgressReport(referenceDate = new Date()) {
     planWeek,
     moodBreakdown,
     topMood,
+    achievementsUnlockedThisWeek,
     hasEnoughData: journalCount + moodCount > 0 || planWeek.activitiesCompleted > 0,
   };
 
   report.insight = buildWeeklyInsight(report);
+  report.nextSteps = buildWeeklyNextSteps(report);
   return report;
+}
+
+/** Supportive next steps — never guilt-based. */
+export function buildWeeklyNextSteps(report) {
+  const steps = [];
+  if (!report?.hasEnoughData) {
+    return [
+      'Try one mood check-in when you have a quiet minute.',
+      'Open today’s recovery plan and complete just one gentle activity.',
+    ];
+  }
+  if ((report.moodCount || 0) < 3) {
+    steps.push('Add a couple more mood check-ins so next week’s pattern is clearer.');
+  }
+  if ((report.planActivitiesCompleted || 0) < 3) {
+    steps.push('Pick one recovery-plan activity you can finish today — skipping is allowed.');
+  }
+  if ((report.journalCount || 0) === 0) {
+    steps.push('Write three honest lines in your journal instead of a text you might regret.');
+  }
+  if ((report.streakDay || 0) >= 30) {
+    steps.push('Acknowledge how far you have come — a 30+ day streak is real progress.');
+  }
+  if (!steps.length) {
+    steps.push('Keep the routines that helped this week — small repeats beat perfect restarts.');
+  }
+  return steps.slice(0, 3);
 }

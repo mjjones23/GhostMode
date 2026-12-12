@@ -30,6 +30,9 @@ import {
   updateCoachMemory,
   deleteCoachMemory,
   clearCoachMemories,
+  getLegacyLocalDataMigrationOffer,
+  consentMigrateLegacyLocalData,
+  getActiveAccountScopeId,
 } from '../utils/storage';
 import { useStreak } from '../context/StreakContext';
 import { usePremium } from '../context/PremiumContext';
@@ -89,14 +92,24 @@ export default function SettingsScreen() {
   const [loading, setLoading] = useState(true);
   const [presetIndex, setPresetIndex] = useState(2);
   const [timePickerVisible, setTimePickerVisible] = useState(false);
+  const [legacyOffer, setLegacyOffer] = useState(null);
+  const [legacyMigrating, setLegacyMigrating] = useState(false);
 
   const loadAll = useCallback(async () => {
-    const [start, reminder, shareContext, memoryEnabled, memories] = await Promise.all([
+    const scopeId = getActiveAccountScopeId() || user?.uid || null;
+    const [start, reminder, shareContext, memoryEnabled, memories, migrationOffer] =
+      await Promise.all([
       loadNoContactStart(),
       loadReminderSettings(),
       loadCoachContextShareEnabled(),
       loadCoachMemoryEnabled(),
       loadCoachMemories(),
+      scopeId && user?.email
+        ? getLegacyLocalDataMigrationOffer({
+            scopeId,
+            signedInEmail: user.email,
+          })
+        : Promise.resolve(null),
     ]);
     if (start) setStartDateIso(start);
     setReminderEnabled(isPremium ? reminder.enabled : false);
@@ -104,8 +117,9 @@ export default function SettingsScreen() {
     setCoachContextShare(Boolean(shareContext));
     setCoachMemoryEnabled(Boolean(memoryEnabled));
     setCoachMemories(memories);
+    setLegacyOffer(migrationOffer);
     setLoading(false);
-  }, [isPremium]);
+  }, [isPremium, user?.email, user?.uid]);
 
   useEffect(() => {
     loadAll();
@@ -219,6 +233,50 @@ export default function SettingsScreen() {
           onPress: async () => {
             await clearCoachMemories();
             setCoachMemories([]);
+          },
+        },
+      ]
+    );
+  };
+
+  const confirmLegacyMigration = () => {
+    if (!user?.email || !legacyOffer?.available || legacyMigrating) return;
+    Alert.alert(
+      'Move older recovery data?',
+      'This copies journal, moods, streaks, plans, achievements, and coach data from the previous unscoped layout into this signed-in account only. Older copies stay on the device. Another account cannot claim this data.',
+      [
+        { text: 'Not now', style: 'cancel' },
+        {
+          text: 'Move my data',
+          onPress: async () => {
+            setLegacyMigrating(true);
+            try {
+              const scopeId =
+                getActiveAccountScopeId() || user.uid || legacyOffer.scopeId;
+              const result = await consentMigrateLegacyLocalData({
+                scopeId,
+                signedInEmail: user.email,
+                consent: true,
+              });
+              if (!result.ok) {
+                Alert.alert(
+                  'Could not move data',
+                  result.error ||
+                    'Ownership could not be verified for this account.'
+                );
+                return;
+              }
+              setLegacyOffer((prev) =>
+                prev ? { ...prev, available: false, hasLegacy: true } : prev
+              );
+              await loadAll();
+              Alert.alert(
+                'Data moved',
+                `Copied ${result.copied} item${result.copied === 1 ? '' : 's'} into this account.`
+              );
+            } finally {
+              setLegacyMigrating(false);
+            }
           },
         },
       ]
@@ -538,6 +596,35 @@ export default function SettingsScreen() {
 
         <Text style={styles.sectionTitle}>Privacy & Safety</Text>
         <View style={styles.card}>
+          {legacyOffer?.available ? (
+            <>
+              <Text style={styles.rowLabel}>Older recovery data on this phone</Text>
+              <Text style={styles.rowHint}>
+                Unscoped progress from before account isolation can be copied into{' '}
+                {user?.email || 'this account'} only after you confirm. We never move
+                another account&apos;s private data here.
+              </Text>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.legacyMigrateButton,
+                  (legacyMigrating || pressed) && styles.buttonPressed,
+                ]}
+                onPress={confirmLegacyMigration}
+                disabled={legacyMigrating}
+                accessibilityRole="button"
+                accessibilityLabel="Move older recovery data into this account"
+              >
+                {legacyMigrating ? (
+                  <ActivityIndicator color="#e9d5ff" size="small" />
+                ) : (
+                  <Text style={styles.legacyMigrateText}>
+                    Move older data into this account
+                  </Text>
+                )}
+              </Pressable>
+              <View style={styles.divider} />
+            </>
+          ) : null}
           <View style={styles.row}>
             <View style={styles.rowLabelWrap}>
               <Text style={styles.rowLabel}>Share recovery context with AI Coach</Text>
@@ -863,6 +950,24 @@ const styles = StyleSheet.create({
     color: '#c4b5fd',
     fontSize: 13,
     fontWeight: '700',
+  },
+  legacyMigrateButton: {
+    marginHorizontal: 18,
+    marginBottom: 14,
+    minHeight: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(124, 58, 237, 0.28)',
+    borderWidth: 1,
+    borderColor: 'rgba(167, 139, 250, 0.45)',
+    paddingHorizontal: 14,
+  },
+  legacyMigrateText: {
+    color: '#e9d5ff',
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   memoryDeleteText: {
     color: '#fca5a5',

@@ -15,6 +15,7 @@ import ProgressRing from '../components/ProgressRing';
 import MilestoneConfetti from '../components/MilestoneConfetti';
 import DailyRecoveryPlanCard from '../components/DailyRecoveryPlanCard';
 import AchievementsSummaryCard from '../components/AchievementsSummaryCard';
+import RecoveryDigestCard from '../components/RecoveryDigestCard';
 import { AchievementMedal } from '../components/AchievementBadge';
 import { useStreak } from '../context/StreakContext';
 import {
@@ -376,6 +377,8 @@ export default function StreakTrackerScreen() {
             </Pressable>
           </View>
         )}
+
+        <RecoveryDigestCard />
 
         <DailyRecoveryPlanCard
           refreshKey={todayCheckIn?.mood ?? null}

@@ -38,6 +38,8 @@ export const PLAN_CATEGORIES = {
   self_care: { label: 'Self-care', color: '#f9a8d4', bg: 'rgba(244, 114, 182, 0.12)' },
   connection: { label: 'Connect', color: '#93c5fd', bg: 'rgba(147, 197, 253, 0.12)' },
   boundaries: { label: 'Boundaries', color: '#fde68a', bg: 'rgba(253, 230, 138, 0.1)' },
+  hobby: { label: 'Hobby', color: '#a5b4fc', bg: 'rgba(129, 140, 248, 0.14)' },
+  mindfulness: { label: 'Mindful', color: '#99f6e4', bg: 'rgba(45, 212, 191, 0.12)' },
 };
 
 const ALL_STAGES = ['survive', 'stabilize', 'rebuild', 'grow'];
@@ -330,6 +332,39 @@ export const DAILY_PLAN_ACTIVITIES = [
     moods: ['steady', 'high'],
     goals: ['boundaries', 'healing'],
     effort: 'stretch',
+  },
+  {
+    id: 'hobby_twenty',
+    title: 'Spend 20 minutes on a hobby',
+    description: 'Music, drawing, cooking, gaming — something that is yours, not theirs.',
+    category: 'hobby',
+    icon: 'color-palette-outline',
+    stages: ['stabilize', 'rebuild', 'grow'],
+    moods: ['steady', 'high', 'low'],
+    goals: ['healing', 'confidence'],
+    effort: 'standard',
+  },
+  {
+    id: 'mindful_breathing',
+    title: 'Two minutes of slow breathing',
+    description: 'In for four, out for six. Stay with your body, not your phone.',
+    category: 'mindfulness',
+    icon: 'leaf-outline',
+    stages: ALL_STAGES,
+    moods: ['low', 'anxious', 'longing', 'angry', 'steady'],
+    goals: ['awareness', 'healing'],
+    effort: 'gentle',
+  },
+  {
+    id: 'social_reach_out',
+    title: 'Send one kind message to a safe person',
+    description: 'A friend or family member — not your ex. Connection without the spiral.',
+    category: 'connection',
+    icon: 'chatbubble-ellipses-outline',
+    stages: ['stabilize', 'rebuild', 'grow'],
+    moods: ['low', 'steady', 'high'],
+    goals: ['healing', 'confidence'],
+    effort: 'standard',
   },
 ];
 

@@ -8,7 +8,6 @@ import {
   Alert,
   TextInput,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import GhostSafeArea from '../components/GhostSafeArea';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,7 +29,14 @@ import {
   getHiddenHistoryCount,
   FREE_HISTORY_LIMIT,
 } from '../utils/premium';
-import { buildMoodTrend } from '../utils/moodTrends';
+import {
+  buildMoodTrend,
+  buildMonthlyMoodSummary,
+  MOOD_TRIGGER_OPTIONS,
+  sanitizeMoodIntensity,
+  sanitizeMoodNote,
+  sanitizeMoodTrigger,
+} from '../utils/moodTrends';
 import PremiumUpsellBanner from '../components/PremiumUpsellBanner';
 import EmptyState from '../components/EmptyState';
 import ScreenLoader from '../components/ScreenLoader';
@@ -41,18 +47,63 @@ const MOOD_EMOJI = Object.fromEntries(
   CHECKIN_MOODS.map((mood) => [mood.id, mood.emoji])
 );
 
+const INTENSITY_LABELS = ['Mild', 'Light', 'Medium', 'Strong', 'Intense'];
+
 function getMoodLabel(moodId) {
   return getMoodDisplayLabel(normalizeMoodId(moodId));
+}
+
+function TrendBars({ trend }) {
+  if (!trend?.hasData) {
+    return (
+      <Text style={styles.trendEmpty}>
+        Check in a few days to see your mood trend here.
+      </Text>
+    );
+  }
+
+  return (
+    <>
+      <Text style={styles.trendSummary}>
+        {trend.total} log{trend.total === 1 ? '' : 's'} across {trend.activeDays} day
+        {trend.activeDays === 1 ? '' : 's'}
+      </Text>
+      <View style={styles.trendBars}>
+        {trend.series.map((day) => {
+          const height =
+            trend.maxCount > 0
+              ? Math.max(6, Math.round((day.count / trend.maxCount) * 48))
+              : 6;
+          return (
+            <View key={day.date} style={styles.trendDay}>
+              <View
+                style={[
+                  styles.trendBar,
+                  { height },
+                  day.count > 0 && styles.trendBarActive,
+                ]}
+                accessibilityLabel={`${day.dayLabel}: ${day.count} mood logs`}
+              />
+              <Text style={styles.trendDayLabel}>{day.dayLabel}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </>
+  );
 }
 
 export default function MoodTrackerScreen() {
   const { isPremium, openPaywall } = usePremiumGate();
   const [selectedMood, setSelectedMood] = useState(null);
+  const [intensity, setIntensity] = useState(3);
+  const [trigger, setTrigger] = useState(null);
   const [note, setNote] = useState('');
   const [savedMoods, setSavedMoods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [trendRange, setTrendRange] = useState('week');
   const loadVersionRef = useRef(0);
 
   useFocusEffect(
@@ -84,7 +135,9 @@ export default function MoodTrackerScreen() {
       const newLog = {
         id: `mood-${Date.now()}`,
         mood: normalizeMoodId(selectedMood),
-        note: note.trim(),
+        note: sanitizeMoodNote(note) || '',
+        intensity: sanitizeMoodIntensity(intensity),
+        trigger: sanitizeMoodTrigger(trigger),
         createdAt: new Date().toISOString(),
       };
 
@@ -92,6 +145,8 @@ export default function MoodTrackerScreen() {
       setSavedMoods(updated);
       await saveMoodLogs(updated);
       setSelectedMood(null);
+      setIntensity(3);
+      setTrigger(null);
       setNote('');
     } finally {
       setSaving(false);
@@ -102,9 +157,7 @@ export default function MoodTrackerScreen() {
     if (!id || deletingId) return;
 
     const previous = savedMoods;
-    const updated = savedMoods.filter(
-      (log) => String(log.id) !== String(id)
-    );
+    const updated = savedMoods.filter((log) => String(log.id) !== String(id));
 
     setDeletingId(id);
     setSavedMoods(updated);
@@ -122,7 +175,12 @@ export default function MoodTrackerScreen() {
   const hasMoods = savedMoods.length > 0;
   const visibleMoods = limitHistoryForFree(savedMoods, isPremium);
   const hiddenMoodCount = getHiddenHistoryCount(savedMoods, isPremium);
-  const trend = useMemo(() => buildMoodTrend(savedMoods, 7), [savedMoods]);
+  const weekTrend = useMemo(() => buildMoodTrend(savedMoods, 7), [savedMoods]);
+  const monthSummary = useMemo(
+    () => buildMonthlyMoodSummary(savedMoods),
+    [savedMoods]
+  );
+  const activeTrend = trendRange === 'month' ? monthSummary : weekTrend;
 
   const confirmClearAllMoods = () => {
     Alert.alert(
@@ -145,155 +203,237 @@ export default function MoodTrackerScreen() {
 
   return (
     <GhostSafeArea style={styles.safe} tabBar>
-      <KeyboardAwareScrollScreen
-        tabBar
-        contentContainerStyle={styles.scroll}
-      >
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Mood check-in</Text>
-          </View>
+      <KeyboardAwareScrollScreen tabBar contentContainerStyle={styles.scroll}>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>Mood check-in</Text>
+        </View>
 
-          <Text style={styles.title}>How are you feeling?</Text>
-          <Text style={styles.subtitle}>
-            Optional daily check-in. Tap a mood, add a note if you want, then save.
-            Mood data stays on this device unless you delete it.
-          </Text>
+        <Text style={styles.title} accessibilityRole="header">
+          How are you feeling?
+        </Text>
+        <Text style={styles.subtitle}>
+          Pick a mood, set intensity, note a trigger if you want, then save. Data stays on
+          this device unless you delete it.
+        </Text>
 
-          <View style={styles.moodGrid}>
-            {CHECKIN_MOODS.map((mood) => {
-              const isSelected = selectedMood === mood.id;
-              return (
-                <Pressable
-                  key={mood.id}
-                  style={({ pressed }) => [
-                    styles.moodButton,
-                    isSelected && styles.moodButtonSelected,
-                    pressed && styles.buttonPressed,
-                  ]}
-                  onPress={() => setSelectedMood(mood.id)}
-                >
-                  <Text style={styles.moodEmoji}>{mood.emoji}</Text>
-                  <Text
-                    style={[
-                      styles.moodLabel,
-                      isSelected && styles.moodLabelSelected,
-                    ]}
-                  >
-                    {mood.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={styles.noteLabel}>Optional note</Text>
-          <TextInput
-            style={styles.noteBox}
-            placeholder="What triggered this feeling?"
-            placeholderTextColor="rgba(255, 255, 255, 0.3)"
-            value={note}
-            onChangeText={setNote}
-            multiline
-            textAlignVertical="top"
-            maxLength={500}
-          />
-
-          <View style={styles.actions}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                styles.buttonPrimary,
-                (!selectedMood || saving) && styles.buttonDisabled,
-                pressed && styles.buttonPressed,
-              ]}
-              onPress={saveMood}
-              disabled={!selectedMood || saving}
-            >
-              <Text style={styles.buttonPrimaryText}>
-                {saving ? 'Saving...' : 'Save Mood'}
-              </Text>
-            </Pressable>
-          </View>
-
-          <Text style={styles.sectionLabel}>7-day trend</Text>
-          <View style={styles.trendCard}>
-            {trend.hasData ? (
-              <>
-                <Text style={styles.trendSummary}>
-                  {trend.total} log{trend.total === 1 ? '' : 's'} across{' '}
-                  {trend.activeDays} day{trend.activeDays === 1 ? '' : 's'}
-                </Text>
-                <View style={styles.trendBars}>
-                  {trend.series.map((day) => {
-                    const height =
-                      trend.maxCount > 0
-                        ? Math.max(6, Math.round((day.count / trend.maxCount) * 48))
-                        : 6;
-                    return (
-                      <View key={day.date} style={styles.trendDay}>
-                        <View
-                          style={[
-                            styles.trendBar,
-                            { height },
-                            day.count > 0 && styles.trendBarActive,
-                          ]}
-                          accessibilityLabel={`${day.dayLabel}: ${day.count} mood logs`}
-                        />
-                        <Text style={styles.trendDayLabel}>{day.dayLabel}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              </>
-            ) : (
-              <Text style={styles.trendEmpty}>
-                Check in a few days to see your mood trend here.
-              </Text>
-            )}
-          </View>
-
-          <View style={styles.privacyCard}>
-            <Text style={styles.privacyTitle}>Privacy</Text>
-            <Text style={styles.privacyBody}>
-              Mood logs are stored only on this phone. Delete individual entries
-              below, or clear everything anytime.
-            </Text>
-            {hasMoods ? (
+        <View style={styles.moodGrid}>
+          {CHECKIN_MOODS.map((mood) => {
+            const isSelected = selectedMood === mood.id;
+            return (
               <Pressable
+                key={mood.id}
                 style={({ pressed }) => [
-                  styles.clearAllButton,
+                  styles.moodButton,
+                  isSelected && styles.moodButtonSelected,
                   pressed && styles.buttonPressed,
                 ]}
-                onPress={confirmClearAllMoods}
+                onPress={() => setSelectedMood(mood.id)}
                 accessibilityRole="button"
-                accessibilityLabel="Delete all mood data"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`Mood ${mood.label}`}
               >
-                <Text style={styles.clearAllText}>Delete all mood data</Text>
+                <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                <Text
+                  style={[styles.moodLabel, isSelected && styles.moodLabelSelected]}
+                >
+                  {mood.label}
+                </Text>
               </Pressable>
-            ) : null}
-          </View>
+            );
+          })}
+        </View>
 
-          <Text style={styles.sectionLabel}>Mood history</Text>
+        <Text style={styles.noteLabel}>Intensity</Text>
+        <View style={styles.intensityRow}>
+          {[1, 2, 3, 4, 5].map((level) => {
+            const selected = intensity === level;
+            return (
+              <Pressable
+                key={level}
+                style={({ pressed }) => [
+                  styles.intensityChip,
+                  selected && styles.intensityChipSelected,
+                  pressed && styles.buttonPressed,
+                ]}
+                onPress={() => setIntensity(level)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`Intensity ${level}, ${INTENSITY_LABELS[level - 1]}`}
+              >
+                <Text
+                  style={[
+                    styles.intensityChipText,
+                    selected && styles.intensityChipTextSelected,
+                  ]}
+                >
+                  {level}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.intensityHint}>{INTENSITY_LABELS[intensity - 1]}</Text>
 
-          {!isPremium && hiddenMoodCount > 0 && (
-            <PremiumUpsellBanner
-              title={`${hiddenMoodCount} older mood ${
-                hiddenMoodCount === 1 ? 'log' : 'logs'
-              } hidden on Free plan`}
-              onPress={openPaywall}
-            />
-          )}
+        <Text style={styles.noteLabel}>Trigger (optional)</Text>
+        <View style={styles.triggerWrap}>
+          {MOOD_TRIGGER_OPTIONS.map((option) => {
+            const selected = trigger === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                style={({ pressed }) => [
+                  styles.triggerChip,
+                  selected && styles.triggerChipSelected,
+                  pressed && styles.buttonPressed,
+                ]}
+                onPress={() => setTrigger(selected ? null : option.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`Trigger ${option.label}`}
+              >
+                <Text
+                  style={[
+                    styles.triggerChipText,
+                    selected && styles.triggerChipTextSelected,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-          {!isPremium && hasMoods && (
-            <Text style={styles.freePlanHint}>
-              Free plan shows your latest {FREE_HISTORY_LIMIT} mood logs.
+        <Text style={styles.noteLabel}>Optional note</Text>
+        <TextInput
+          style={styles.noteBox}
+          placeholder="Anything else on your mind?"
+          placeholderTextColor="rgba(255, 255, 255, 0.3)"
+          value={note}
+          onChangeText={setNote}
+          multiline
+          textAlignVertical="top"
+          maxLength={280}
+          accessibilityLabel="Optional mood note"
+        />
+
+        <View style={styles.actions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.button,
+              styles.buttonPrimary,
+              (!selectedMood || saving) && styles.buttonDisabled,
+              pressed && styles.buttonPressed,
+            ]}
+            onPress={saveMood}
+            disabled={!selectedMood || saving}
+            accessibilityRole="button"
+            accessibilityLabel="Save mood"
+          >
+            <Text style={styles.buttonPrimaryText}>
+              {saving ? 'Saving...' : 'Save Mood'}
             </Text>
-          )}
+          </Pressable>
+        </View>
 
-          {loading ? (
-            <ScreenLoader message="Loading moods..." inline />
-          ) : hasMoods ? (
-            visibleMoods.map((entry) => (
+        <View style={styles.rangeTabs}>
+          <Pressable
+            style={[styles.rangeTab, trendRange === 'week' && styles.rangeTabActive]}
+            onPress={() => setTrendRange('week')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: trendRange === 'week' }}
+          >
+            <Text
+              style={[
+                styles.rangeTabText,
+                trendRange === 'week' && styles.rangeTabTextActive,
+              ]}
+            >
+              Weekly
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.rangeTab, trendRange === 'month' && styles.rangeTabActive]}
+            onPress={() => setTrendRange('month')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: trendRange === 'month' }}
+          >
+            <Text
+              style={[
+                styles.rangeTabText,
+                trendRange === 'month' && styles.rangeTabTextActive,
+              ]}
+            >
+              Monthly
+            </Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.sectionLabel}>
+          {trendRange === 'month' ? '30-day trend' : '7-day trend'}
+        </Text>
+        <View style={styles.trendCard}>
+          <TrendBars trend={activeTrend} />
+          {trendRange === 'month' && monthSummary.hasData ? (
+            <View style={styles.insightBlock}>
+              <Text style={styles.insightHeadline}>{monthSummary.insight.headline}</Text>
+              <Text style={styles.insightBody}>{monthSummary.insight.body}</Text>
+              {monthSummary.topTriggers.length > 0 ? (
+                <Text style={styles.insightMeta}>
+                  Common triggers:{' '}
+                  {monthSummary.topTriggers.map((t) => t.label).join(', ')}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.privacyCard}>
+          <Text style={styles.privacyTitle}>Privacy</Text>
+          <Text style={styles.privacyBody}>
+            Mood logs are stored only on this phone. Delete individual entries below, or
+            clear everything anytime.
+          </Text>
+          {hasMoods ? (
+            <Pressable
+              style={({ pressed }) => [
+                styles.clearAllButton,
+                pressed && styles.buttonPressed,
+              ]}
+              onPress={confirmClearAllMoods}
+              accessibilityRole="button"
+              accessibilityLabel="Delete all mood data"
+            >
+              <Text style={styles.clearAllText}>Delete all mood data</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <Text style={styles.sectionLabel}>Mood history</Text>
+
+        {!isPremium && hiddenMoodCount > 0 && (
+          <PremiumUpsellBanner
+            title={`${hiddenMoodCount} older mood ${
+              hiddenMoodCount === 1 ? 'log' : 'logs'
+            } hidden on Free plan`}
+            onPress={openPaywall}
+          />
+        )}
+
+        {!isPremium && hasMoods && (
+          <Text style={styles.freePlanHint}>
+            Free plan shows your latest {FREE_HISTORY_LIMIT} mood logs.
+          </Text>
+        )}
+
+        {loading ? (
+          <ScreenLoader message="Loading moods..." inline />
+        ) : hasMoods ? (
+          visibleMoods.map((entry) => {
+            const triggerLabel = MOOD_TRIGGER_OPTIONS.find(
+              (t) => t.id === entry.trigger
+            )?.label;
+            return (
               <View key={entry.id} style={styles.historyCard}>
                 <View style={styles.historyHeader}>
                   <Text style={styles.historyMood}>
@@ -321,6 +461,10 @@ export default function MoodTrackerScreen() {
                 </View>
                 <Text style={styles.historyDate}>
                   {formatJournalEntryDateTime(entry.createdAt)}
+                  {entry.intensity
+                    ? ` · Intensity ${entry.intensity}/5`
+                    : ''}
+                  {triggerLabel ? ` · ${triggerLabel}` : ''}
                 </Text>
                 {entry.note ? (
                   <Text style={styles.historyNote}>{entry.note}</Text>
@@ -328,14 +472,15 @@ export default function MoodTrackerScreen() {
                   <Text style={styles.historyNoteEmpty}>No note added</Text>
                 )}
               </View>
-            ))
-          ) : (
-            <EmptyState
-              icon="heart-outline"
-              title="No mood logs yet"
-              message="Check in with yourself today. Your mood history stays on this device."
-            />
-          )}
+            );
+          })
+        ) : (
+          <EmptyState
+            icon="heart-outline"
+            title="No mood logs yet"
+            message="Check in with yourself today. Your mood history stays on this device."
+          />
+        )}
       </KeyboardAwareScrollScreen>
     </GhostSafeArea>
   );
@@ -389,7 +534,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 10,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   moodButton: {
     width: '30%',
@@ -431,6 +576,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 10,
   },
+  intensityRow: {
+    width: '100%',
+    maxWidth: 340,
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 6,
+  },
+  intensityChip: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  intensityChipSelected: {
+    backgroundColor: 'rgba(124, 58, 237, 0.35)',
+    borderColor: 'rgba(167, 139, 250, 0.55)',
+  },
+  intensityChipText: {
+    color: 'rgba(255,255,255,0.65)',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  intensityChipTextSelected: { color: '#ffffff' },
+  intensityHint: {
+    width: '100%',
+    maxWidth: 340,
+    color: 'rgba(196, 181, 253, 0.75)',
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  triggerWrap: {
+    width: '100%',
+    maxWidth: 340,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  triggerChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  triggerChipSelected: {
+    backgroundColor: 'rgba(124, 58, 237, 0.28)',
+    borderColor: 'rgba(167, 139, 250, 0.5)',
+  },
+  triggerChipText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  triggerChipTextSelected: { color: '#ffffff' },
   noteBox: {
     width: '100%',
     maxWidth: 340,
@@ -449,7 +656,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     gap: 12,
-    marginBottom: 32,
+    marginBottom: 24,
   },
   button: {
     width: '100%',
@@ -483,6 +690,33 @@ const styles = StyleSheet.create({
     opacity: 0.88,
     transform: [{ scale: 0.98 }],
   },
+  rangeTabs: {
+    width: '100%',
+    maxWidth: 340,
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  rangeTab: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  rangeTabActive: {
+    backgroundColor: 'rgba(124, 58, 237, 0.25)',
+    borderColor: 'rgba(167, 139, 250, 0.45)',
+  },
+  rangeTabText: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  rangeTabTextActive: { color: '#e9d5ff' },
   sectionLabel: {
     width: '100%',
     maxWidth: 340,
@@ -521,7 +755,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   trendBar: {
-    width: 14,
+    width: 10,
     borderRadius: 8,
     backgroundColor: 'rgba(255,255,255,0.12)',
     marginBottom: 6,
@@ -531,7 +765,7 @@ const styles = StyleSheet.create({
   },
   trendDayLabel: {
     color: 'rgba(255,255,255,0.45)',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
   },
   trendEmpty: {
@@ -539,6 +773,29 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
+  },
+  insightBlock: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+  },
+  insightHeadline: {
+    color: '#e9d5ff',
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  insightBody: {
+    color: 'rgba(255,255,255,0.65)',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  insightMeta: {
+    color: 'rgba(196, 181, 253, 0.8)',
+    fontSize: 12,
+    marginTop: 8,
+    fontWeight: '600',
   },
   privacyCard: {
     width: '100%',
@@ -579,7 +836,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     textAlign: 'center',
   },
-  loader: { marginVertical: 20 },
   historyCard: {
     width: '100%',
     maxWidth: 340,
@@ -621,8 +877,8 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   deleteButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -637,27 +893,5 @@ const styles = StyleSheet.create({
   },
   deleteButtonDisabled: {
     opacity: 0.5,
-  },
-  emptyState: {
-    width: '100%',
-    maxWidth: 340,
-    backgroundColor: 'rgba(124, 58, 237, 0.08)',
-    borderRadius: 20,
-    paddingVertical: 32,
-    paddingHorizontal: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(167, 139, 250, 0.2)',
-    borderStyle: 'dashed',
-    alignItems: 'center',
-  },
-  emptyIcon: {
-    marginBottom: 12,
-  },
-  emptyText: {
-    color: 'rgba(255, 255, 255, 0.55)',
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
-    fontWeight: '500',
   },
 });

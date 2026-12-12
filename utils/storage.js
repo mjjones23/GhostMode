@@ -20,6 +20,15 @@ import {
   sanitizeCoachMemoryText,
   sanitizeStoredMemories,
 } from './coachMemory';
+import {
+  clearActiveAccountScope,
+  getActiveAccountScopeId,
+  getLegacyMigrationOffer,
+  hydrateActiveAccountScope,
+  migrateLegacyKeysToScope,
+  resolveScopedStorageKey,
+  setActiveAccountScope,
+} from './accountScope';
 
 /** Keys used in the phone's local storage (AsyncStorage). */
 export const STORAGE_KEYS = {
@@ -62,9 +71,25 @@ export const DEFAULT_REMINDER = {
   message: 'Stay strong. You do not need to text them.',
 };
 
+function scopedKey(key) {
+  return resolveScopedStorageKey(key);
+}
+
+async function storageGetItem(key) {
+  return AsyncStorage.getItem(scopedKey(key));
+}
+
+async function storageSetItem(key, value) {
+  return AsyncStorage.setItem(scopedKey(key), value);
+}
+
+async function storageRemoveItem(key) {
+  return AsyncStorage.removeItem(scopedKey(key));
+}
+
 async function readJson(key, fallback) {
   try {
-    const raw = await AsyncStorage.getItem(key);
+    const raw = await storageGetItem(key);
     if (!raw) return fallback;
     return JSON.parse(raw);
   } catch {
@@ -73,8 +98,75 @@ async function readJson(key, fallback) {
 }
 
 async function writeJson(key, value) {
-  await AsyncStorage.setItem(key, JSON.stringify(value));
+  await storageSetItem(key, JSON.stringify(value));
 }
+
+/** Recovery keys that must be account-scoped (Batch 5). */
+export const SCOPED_RECOVERY_KEYS = [
+  STORAGE_KEYS.JOURNAL,
+  STORAGE_KEYS.MOODS,
+  STORAGE_KEYS.NO_CONTACT_START,
+  STORAGE_KEYS.REMINDER,
+  STORAGE_KEYS.SETUP_COMPLETE,
+  STORAGE_KEYS.MAIN_GOAL,
+  STORAGE_KEYS.DAILY_HEALING,
+  STORAGE_KEYS.DAILY_RECOVERY_QUOTE,
+  STORAGE_KEYS.REASONS,
+  STORAGE_KEYS.DAILY_CHECKINS,
+  STORAGE_KEYS.DAILY_CHECKINS_MIGRATED,
+  STORAGE_KEYS.COACH_CHAT,
+  STORAGE_KEYS.LAST_CELEBRATED_MILESTONE,
+  STORAGE_KEYS.DAILY_PLANS,
+  STORAGE_KEYS.ACHIEVEMENTS,
+  STORAGE_KEYS.COACH_CONTEXT_SHARE,
+  STORAGE_KEYS.COACH_MEMORIES,
+  STORAGE_KEYS.COACH_MEMORY_ENABLED,
+];
+
+/**
+ * Bind local recovery storage to an account scope.
+ * Does NOT copy legacy unscoped keys unless consent + ownership are provided.
+ */
+export async function bindAccountStorageScope(
+  scopeId,
+  { migrateLegacy = false, consent = false, signedInEmail = null } = {}
+) {
+  return setActiveAccountScope(scopeId, {
+    migrateLegacy: Boolean(migrateLegacy && consent),
+    consent: Boolean(consent),
+    signedInEmail,
+    logicalKeys: SCOPED_RECOVERY_KEYS,
+  });
+}
+
+/**
+ * Explicit user consent to copy unscoped legacy recovery data into this account.
+ * Verifies ownership by email; never copies into a foreign account.
+ */
+export async function consentMigrateLegacyLocalData({
+  scopeId,
+  signedInEmail,
+  consent = false,
+} = {}) {
+  return migrateLegacyKeysToScope(scopeId, SCOPED_RECOVERY_KEYS, {
+    consent: Boolean(consent),
+    signedInEmail,
+  });
+}
+
+export async function getLegacyLocalDataMigrationOffer({ scopeId, signedInEmail } = {}) {
+  return getLegacyMigrationOffer({
+    scopeId,
+    signedInEmail,
+    logicalKeys: SCOPED_RECOVERY_KEYS,
+  });
+}
+
+export async function unbindAccountStorageScope() {
+  return clearActiveAccountScope();
+}
+
+export { hydrateActiveAccountScope, getActiveAccountScopeId };
 
 export function formatDisplayDate(isoDate) {
   const date = new Date(`${isoDate}T12:00:00`);
@@ -204,6 +296,18 @@ function normalizeMoodLog(entry, index) {
       : null) ||
     new Date(Date.now() - index).toISOString();
 
+  let intensity = null;
+  const rawIntensity = Number(entry.intensity);
+  if (Number.isFinite(rawIntensity)) {
+    const rounded = Math.round(rawIntensity);
+    if (rounded >= 1 && rounded <= 5) intensity = rounded;
+  }
+
+  const trigger =
+    typeof entry.trigger === 'string' && entry.trigger.trim()
+      ? entry.trigger.trim().slice(0, 40)
+      : null;
+
   return {
     ...entry,
     id:
@@ -211,7 +315,9 @@ function normalizeMoodLog(entry, index) {
       `legacy-mood-${createdAt}-${index}-${String(entry.mood || '').slice(0, 8)}`,
     createdAt,
     mood: normalizeMoodId(entry.mood || 'healing'),
-    note: String(entry.note || ''),
+    note: String(entry.note || '').slice(0, 280),
+    intensity,
+    trigger,
   };
 }
 
@@ -227,7 +333,7 @@ function getTodayDateKeyFromIso(isoString) {
 }
 
 async function migrateLegacyDailyCheckIns() {
-  const migrated = await AsyncStorage.getItem(STORAGE_KEYS.DAILY_CHECKINS_MIGRATED);
+  const migrated = await storageGetItem(STORAGE_KEYS.DAILY_CHECKINS_MIGRATED);
   if (migrated === 'true') return;
 
   const legacyCheckins = await readJson(STORAGE_KEYS.DAILY_CHECKINS, []);
@@ -261,7 +367,7 @@ async function migrateLegacyDailyCheckIns() {
     }
   }
 
-  await AsyncStorage.setItem(STORAGE_KEYS.DAILY_CHECKINS_MIGRATED, 'true');
+  await storageSetItem(STORAGE_KEYS.DAILY_CHECKINS_MIGRATED, 'true');
 }
 
 export async function loadMoodLogs() {
@@ -302,7 +408,7 @@ export async function deleteMoodLog(id) {
 
 /** Deletes all mood logs and daily mood check-ins from this device. */
 export async function clearMoodLogs() {
-  await AsyncStorage.removeItem(STORAGE_KEYS.MOODS);
+  await storageRemoveItem(STORAGE_KEYS.MOODS);
   return [];
 }
 
@@ -325,9 +431,17 @@ export async function loadDailyCheckIns() {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export async function saveDailyCheckIn(mood) {
+/**
+ * Save today's emotional check-in.
+ * Accepts a mood id string or `{ mood, note, intensity, trigger }`.
+ */
+export async function saveDailyCheckIn(moodOrDetails) {
+  const details =
+    moodOrDetails && typeof moodOrDetails === 'object'
+      ? moodOrDetails
+      : { mood: moodOrDetails };
   const date = getTodayDateKey();
-  const moodId = normalizeMoodId(mood);
+  const moodId = normalizeMoodId(details.mood);
   const logs = await loadMoodLogs();
   const dailyId = getDailyMoodLogId(date);
   const filtered = logs.filter((entry) => entry.id !== dailyId);
@@ -335,7 +449,9 @@ export async function saveDailyCheckIn(mood) {
     {
       id: dailyId,
       mood: moodId,
-      note: '',
+      note: details.note || '',
+      intensity: details.intensity,
+      trigger: details.trigger,
       createdAt: new Date().toISOString(),
     },
     0
@@ -405,17 +521,17 @@ export function getRecentCheckInCalendar(checkins, days = 14) {
 // ——— No-contact start date ———
 
 export async function loadNoContactStart() {
-  return AsyncStorage.getItem(STORAGE_KEYS.NO_CONTACT_START);
+  return storageGetItem(STORAGE_KEYS.NO_CONTACT_START);
 }
 
 export async function saveNoContactStart(isoDate) {
-  await AsyncStorage.setItem(STORAGE_KEYS.NO_CONTACT_START, isoDate);
+  await storageSetItem(STORAGE_KEYS.NO_CONTACT_START, isoDate);
 }
 
 export async function resetNoContactStreak() {
   const today = getTodayDateKey();
   await saveNoContactStart(today);
-  await AsyncStorage.removeItem(STORAGE_KEYS.LAST_CELEBRATED_MILESTONE);
+  await storageRemoveItem(STORAGE_KEYS.LAST_CELEBRATED_MILESTONE);
   return today;
 }
 
@@ -437,17 +553,14 @@ export async function ensureNoContactStartOnHeal() {
 }
 
 export async function getLastCelebratedMilestone() {
-  const raw = await AsyncStorage.getItem(STORAGE_KEYS.LAST_CELEBRATED_MILESTONE);
+  const raw = await storageGetItem(STORAGE_KEYS.LAST_CELEBRATED_MILESTONE);
   if (raw == null || raw === '') return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }
 
 export async function setLastCelebratedMilestone(days) {
-  await AsyncStorage.setItem(
-    STORAGE_KEYS.LAST_CELEBRATED_MILESTONE,
-    String(days)
-  );
+  await storageSetItem(STORAGE_KEYS.LAST_CELEBRATED_MILESTONE, String(days));
 }
 
 // ——— Achievements & Levels ———
@@ -651,23 +764,20 @@ export async function getRandomReason() {
 // ——— Setup ———
 
 export async function loadSetupComplete() {
-  const value = await AsyncStorage.getItem(STORAGE_KEYS.SETUP_COMPLETE);
+  const value = await storageGetItem(STORAGE_KEYS.SETUP_COMPLETE);
   return value === 'true';
 }
 
 export async function saveSetupComplete(complete = true) {
-  await AsyncStorage.setItem(
-    STORAGE_KEYS.SETUP_COMPLETE,
-    complete ? 'true' : 'false'
-  );
+  await storageSetItem(STORAGE_KEYS.SETUP_COMPLETE, complete ? 'true' : 'false');
 }
 
 export async function loadMainGoal() {
-  return AsyncStorage.getItem(STORAGE_KEYS.MAIN_GOAL);
+  return storageGetItem(STORAGE_KEYS.MAIN_GOAL);
 }
 
 export async function saveMainGoal(goal) {
-  await AsyncStorage.setItem(STORAGE_KEYS.MAIN_GOAL, goal);
+  await storageSetItem(STORAGE_KEYS.MAIN_GOAL, goal);
 }
 
 export async function saveSetupProfile({ startDate, goal, reminderTime }) {
@@ -767,7 +877,7 @@ async function saveUserProfile(profile) {
 }
 
 export async function isUserLoggedIn() {
-  const session = await AsyncStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
+  const session = await storageGetItem(STORAGE_KEYS.AUTH_SESSION);
   if (session !== 'true') return false;
   const profile = await loadUserProfile();
   return Boolean(profile?.email);
@@ -784,10 +894,7 @@ export async function loadLoggedInUser() {
 }
 
 async function setAuthSession(active) {
-  await AsyncStorage.setItem(
-    STORAGE_KEYS.AUTH_SESSION,
-    active ? 'true' : 'false'
-  );
+  await storageSetItem(STORAGE_KEYS.AUTH_SESSION, active ? 'true' : 'false');
 }
 
 async function hashLocalPassword(password, email) {
@@ -901,14 +1008,11 @@ export async function logoutLocalUser() {
 // Real App Store premium is checked in context/PremiumContext.js via services/purchasesService.js.
 
 export async function loadDeveloperPremium() {
-  return (await AsyncStorage.getItem(STORAGE_KEYS.DEVELOPER_PREMIUM)) === 'true';
+  return (await storageGetItem(STORAGE_KEYS.DEVELOPER_PREMIUM)) === 'true';
 }
 
 export async function saveDeveloperPremium(enabled) {
-  await AsyncStorage.setItem(
-    STORAGE_KEYS.DEVELOPER_PREMIUM,
-    enabled ? 'true' : 'false'
-  );
+  await storageSetItem(STORAGE_KEYS.DEVELOPER_PREMIUM, enabled ? 'true' : 'false');
 }
 
 export async function isPremiumUnlocked() {
@@ -974,7 +1078,7 @@ export async function saveCoachChat(messages) {
  * Does not remove user-approved memories.
  */
 export async function clearCoachChat() {
-  await AsyncStorage.removeItem(STORAGE_KEYS.COACH_CHAT);
+  await storageRemoveItem(STORAGE_KEYS.COACH_CHAT);
 }
 
 /**
@@ -982,12 +1086,12 @@ export async function clearCoachChat() {
  * Missing key = false.
  */
 export async function loadCoachMemoryEnabled() {
-  const value = await AsyncStorage.getItem(STORAGE_KEYS.COACH_MEMORY_ENABLED);
+  const value = await storageGetItem(STORAGE_KEYS.COACH_MEMORY_ENABLED);
   return value === 'true';
 }
 
 export async function saveCoachMemoryEnabled(enabled) {
-  await AsyncStorage.setItem(
+  await storageSetItem(
     STORAGE_KEYS.COACH_MEMORY_ENABLED,
     enabled ? 'true' : 'false'
   );
@@ -1071,7 +1175,7 @@ export async function updateCoachMemory(id, rawText) {
 }
 
 export async function clearCoachMemories() {
-  await AsyncStorage.removeItem(STORAGE_KEYS.COACH_MEMORIES);
+  await storageRemoveItem(STORAGE_KEYS.COACH_MEMORIES);
 }
 
 /**
@@ -1091,22 +1195,25 @@ export async function loadCoachMemoriesForApi() {
  * Missing key = false (privacy default).
  */
 export async function loadCoachContextShareEnabled() {
-  const value = await AsyncStorage.getItem(STORAGE_KEYS.COACH_CONTEXT_SHARE);
+  const value = await storageGetItem(STORAGE_KEYS.COACH_CONTEXT_SHARE);
   return value === 'true';
 }
 
 export async function saveCoachContextShareEnabled(enabled) {
-  await AsyncStorage.setItem(
+  await storageSetItem(
     STORAGE_KEYS.COACH_CONTEXT_SHARE,
     enabled ? 'true' : 'false'
   );
 }
 
 export async function clearAllAppData() {
+  const scoped = SCOPED_RECOVERY_KEYS.map((key) => scopedKey(key));
   await AsyncStorage.multiRemove([
     ...Object.values(STORAGE_KEYS),
+    ...scoped,
     // Cloud-bound helpers (not in STORAGE_KEYS) — prevent cross-account residue.
     '@ghostmode/offline_sync_queue',
     '@ghostmode/cloud_migration_backup',
+    '@ghostmode/active_account_scope',
   ]);
 }

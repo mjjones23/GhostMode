@@ -261,6 +261,7 @@ function resolvePlan(plan) {
       ...activity,
       categoryMeta: PLAN_CATEGORIES[activity.category] || PLAN_CATEGORIES.reflection,
       completed: Boolean(plan.completed?.[activity.id]),
+      skipped: Boolean(plan.skipped?.[activity.id]),
     }));
 
   return {
@@ -268,6 +269,7 @@ function resolvePlan(plan) {
     stageMeta: getRecoveryStageById(plan.stage),
     activities,
     progress: getPlanProgress(plan),
+    offlineFallback: plan.source !== 'ai',
   };
 }
 
@@ -347,13 +349,70 @@ export function toggleRecoveryPlanActivity(activityId) {
     }
 
     const completed = { ...(plan.completed || {}) };
+    const skipped = { ...(plan.skipped || {}) };
     if (completed[activityId]) {
       delete completed[activityId];
     } else {
       completed[activityId] = new Date().toISOString();
+      delete skipped[activityId];
     }
 
-    const updated = { ...plan, completed };
+    const updated = { ...plan, completed, skipped };
+    await saveDailyPlans({ ...plans, [updated.date]: updated });
+    return resolvePlan(updated);
+  });
+}
+
+/** Skip an activity without marking it complete (offline-safe). */
+export function skipRecoveryPlanActivity(activityId) {
+  return enqueuePlanWrite(async () => {
+    const plans = await loadDailyPlans();
+    const { plan } = await ensureTodaysPlan(plans);
+    if (!plan.activityIds.includes(activityId)) return resolvePlan(plan);
+
+    const skipped = { ...(plan.skipped || {}), [activityId]: new Date().toISOString() };
+    const completed = { ...(plan.completed || {}) };
+    delete completed[activityId];
+    const updated = { ...plan, skipped, completed };
+    await saveDailyPlans({ ...plans, [updated.date]: updated });
+    return resolvePlan(updated);
+  });
+}
+
+/**
+ * Replace an activity with another catalog option for the same stage.
+ * Avoids duplicates already on today's plan.
+ */
+export function replaceRecoveryPlanActivity(activityId) {
+  return enqueuePlanWrite(async () => {
+    const plans = await loadDailyPlans();
+    const { plan } = await ensureTodaysPlan(plans);
+    if (!plan.activityIds.includes(activityId)) return resolvePlan(plan);
+
+    const used = new Set(plan.activityIds);
+    const replacement = DAILY_PLAN_ACTIVITIES.find(
+      (activity) =>
+        activity.stages.includes(plan.stage) &&
+        !used.has(activity.id) &&
+        activity.id !== activityId
+    );
+    if (!replacement) return resolvePlan(plan);
+
+    const activityIds = plan.activityIds.map((id) =>
+      id === activityId ? replacement.id : id
+    );
+    const completed = { ...(plan.completed || {}) };
+    const skipped = { ...(plan.skipped || {}) };
+    delete completed[activityId];
+    delete skipped[activityId];
+
+    const updated = {
+      ...plan,
+      activityIds,
+      completed,
+      skipped,
+      replacedAt: new Date().toISOString(),
+    };
     await saveDailyPlans({ ...plans, [updated.date]: updated });
     return resolvePlan(updated);
   });

@@ -187,6 +187,22 @@ export default function ProgressInsightsScreen() {
                     Day {weeklyReport.streakDay} streak
                   </Text>
                 </View>
+                {Array.isArray(weeklyReport.nextSteps) && weeklyReport.nextSteps.length ? (
+                  <View style={styles.nextSteps}>
+                    <Text style={styles.nextStepsTitle}>Suggested next steps</Text>
+                    {weeklyReport.nextSteps.map((step) => (
+                      <Text key={step} style={styles.nextStepItem}>
+                        • {step}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+                {(weeklyReport.achievementsUnlockedThisWeek || 0) > 0 ? (
+                  <Text style={styles.weeklyStat}>
+                    {weeklyReport.achievementsUnlockedThisWeek} achievement
+                    {weeklyReport.achievementsUnlockedThisWeek === 1 ? '' : 's'} unlocked this week
+                  </Text>
+                ) : null}
                 <Text style={styles.weeklyDisclaimer}>
                   Supportive summary only — not medical or clinical advice.
                 </Text>
@@ -369,6 +385,22 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.4)',
     fontSize: 11,
     lineHeight: 16,
+  },
+  nextSteps: {
+    marginTop: 12,
+    marginBottom: 10,
+    gap: 6,
+  },
+  nextStepsTitle: {
+    color: '#e9d5ff',
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  nextStepItem: {
+    color: 'rgba(255,255,255,0.68)',
+    fontSize: 13,
+    lineHeight: 19,
   },
   insightCard: {
     backgroundColor: 'rgba(124, 58, 237, 0.12)',

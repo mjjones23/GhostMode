@@ -1,8 +1,11 @@
 import {
+  bindAccountStorageScope,
+  hydrateActiveAccountScope,
   loadLoggedInUser,
   loginLocalUser,
   logoutLocalUser,
   registerLocalUser,
+  unbindAccountStorageScope,
 } from './storage';
 import { getAuthMode, isFirebaseConfigured } from '../config/firebaseConfig';
 import {
@@ -45,11 +48,29 @@ async function isolateCloudBoundDeviceState(activeUid = null) {
   }
 }
 
+/**
+ * Bind storage to the signed-in account.
+ * Legacy local recovery data is NEVER copied here — that requires explicit
+ * consent + ownership verification via consentMigrateLegacyLocalData.
+ */
+async function bindStorageForUser(user) {
+  if (!user?.uid) {
+    await unbindAccountStorageScope();
+    return;
+  }
+  await bindAccountStorageScope(user.uid, {
+    migrateLegacy: false,
+    consent: false,
+    signedInEmail: user.email || null,
+  });
+}
+
 /** Create a new account. */
 export async function signUpUser({ name, email, password }) {
   if (isFirebaseConfigured()) {
     const cloud = await cloudSignUp({ name, email, password });
     if (cloud.ok) {
+      await bindStorageForUser(cloud.user);
       await isolateCloudBoundDeviceState(cloud.user?.uid || null);
       return cloud;
     }
@@ -59,10 +80,12 @@ export async function signUpUser({ name, email, password }) {
   const result = await registerLocalUser({ name, email, password });
   if (!result.ok) return result;
 
+  const localUser = mapLocalUser(result.user);
+  await bindStorageForUser(localUser);
   await isolateCloudBoundDeviceState(null);
   return {
     ok: true,
-    user: mapLocalUser(result.user),
+    user: localUser,
     mode: 'local',
   };
 }
@@ -72,7 +95,9 @@ export async function loginUser({ email, password }) {
   if (isFirebaseConfigured()) {
     const cloud = await cloudLogin({ email, password });
     if (cloud.ok) {
-      // Drop other accounts' pending sync ops / migration backups.
+      // Bind recovery storage to this uid; drop other accounts' sync residue.
+      // Do not copy legacy device data into a newly signed-in account.
+      await bindStorageForUser(cloud.user);
       await isolateCloudBoundDeviceState(cloud.user?.uid || null);
       return cloud;
     }
@@ -81,10 +106,12 @@ export async function loginUser({ email, password }) {
   const result = await loginLocalUser({ email, password });
   if (!result.ok) return result;
 
+  const localUser = mapLocalUser(result.user);
+  await bindStorageForUser(localUser);
   await isolateCloudBoundDeviceState(null);
   return {
     ok: true,
-    user: mapLocalUser(result.user),
+    user: localUser,
     mode: 'local',
   };
 }
@@ -96,18 +123,28 @@ export async function logoutUser() {
   }
   await isolateCloudBoundDeviceState(null);
   await logoutLocalUser();
+  // Keep scoped buckets on disk; unbind so the next account cannot read them.
+  await unbindAccountStorageScope();
   return { ok: true, mode: getAuthMode() };
 }
 
 /** Return the signed-in user, or null if logged out. */
 export async function getCurrentUser() {
+  await hydrateActiveAccountScope();
   if (isFirebaseConfigured()) {
     const cloudUser = await cloudGetCurrentUser();
-    if (cloudUser) return cloudUser;
+    if (cloudUser) {
+      await bindStorageForUser(cloudUser, { migrateLegacy: false });
+      return cloudUser;
+    }
   }
 
   const user = await loadLoggedInUser();
-  return mapLocalUser(user);
+  const mapped = mapLocalUser(user);
+  if (mapped) {
+    await bindStorageForUser(mapped);
+  }
+  return mapped;
 }
 
 export function getAuthStatus() {

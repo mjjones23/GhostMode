@@ -115,7 +115,7 @@ async function main() {
       recoveryGoal: 'Heal and move on',
     }),
     {
-      version: 1,
+      version: 2,
       streakDay: 10,
       todayMood: 'okay',
       todayMoodLabel: 'Okay',
@@ -131,7 +131,7 @@ async function main() {
       moodId: null,
       recoveryGoal: null,
     }),
-    { version: 1, streakDay: 3 }
+    { version: 2, streakDay: 3 }
   );
 
   eq(
@@ -155,7 +155,7 @@ async function main() {
       todayMood: 'strong',
     }),
     {
-      version: 1,
+      version: 2,
       streakDay: 4,
       todayMood: 'strong',
       todayMoodLabel: 'Strong',

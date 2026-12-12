@@ -8,7 +8,7 @@ import {
   getStreakDayFromDateKeys,
 } from './dateMath';
 
-export const DAY_MILESTONES = [3, 7, 14, 30, 60, 90, 120, 180, 270];
+export const DAY_MILESTONES = [3, 7, 14, 30, 60, 90, 120, 180, 270, 365];
 export const BONUS_DAY_MILESTONES = [500, 1000];
 export const ALL_DAY_MILESTONES = [...DAY_MILESTONES, ...BONUS_DAY_MILESTONES];
 
@@ -22,6 +22,7 @@ const DAY_ICONS = {
   120: 'star',
   180: 'moon',
   270: 'planet',
+  365: 'sunny',
   500: 'rocket',
   1000: 'infinite',
 };

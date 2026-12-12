@@ -25,6 +25,12 @@ export const ACHIEVEMENT_CATEGORIES = [
     subtitle: 'The choices that move you forward.',
     icon: 'leaf',
   },
+  {
+    id: 'challenges',
+    title: 'Recovery Challenges',
+    subtitle: '30, 60, and 90-day commitments you can restart with care.',
+    icon: 'flag',
+  },
 ];
 
 /**

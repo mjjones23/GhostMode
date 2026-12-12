@@ -14,58 +14,87 @@ import { getTodayDateKey } from '../utils/storage';
 import {
   getPlanProgress,
   getTodaysRecoveryPlan,
+  replaceRecoveryPlanActivity,
+  skipRecoveryPlanActivity,
   toggleRecoveryPlanActivity,
 } from '../utils/dailyRecoveryPlan';
 import { PLAN_COMPLETE_MESSAGE } from '../content/dailyRecoveryPlan';
 
-function PlanActivityRow({ activity, onToggle, onOpen }) {
-  const { completed, categoryMeta } = activity;
+function PlanActivityRow({ activity, onToggle, onSkip, onReplace, onOpen }) {
+  const { completed, skipped, categoryMeta } = activity;
 
   return (
-    <Pressable
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.row,
         completed && styles.rowCompleted,
-        pressed && styles.pressed,
+        skipped && styles.rowSkipped,
       ]}
-      onPress={() => onToggle(activity.id)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: completed }}
-      accessibilityLabel={activity.title}
-      accessibilityHint={completed ? 'Marks this activity as not done' : 'Marks this activity as done'}
     >
-      <View style={[styles.checkbox, completed && styles.checkboxChecked]}>
-        {completed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
-      </View>
-
-      <View style={styles.rowContent}>
-        <View style={styles.rowTitleLine}>
-          <View style={[styles.iconWrap, { backgroundColor: categoryMeta.bg }]}>
-            <Ionicons name={activity.icon} size={14} color={categoryMeta.color} />
-          </View>
-          <Text style={[styles.categoryLabel, { color: categoryMeta.color }]}>
-            {categoryMeta.label}
-          </Text>
+      <Pressable
+        style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
+        onPress={() => onToggle(activity.id)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: completed }}
+        accessibilityLabel={activity.title}
+        accessibilityHint={completed ? 'Marks this activity as not done' : 'Marks this activity as done'}
+      >
+        <View style={[styles.checkbox, completed && styles.checkboxChecked]}>
+          {completed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
         </View>
-        <Text style={[styles.rowTitle, completed && styles.rowTitleCompleted]}>
-          {activity.title}
-        </Text>
-        <Text style={styles.rowDescription}>{activity.description}</Text>
-      </View>
 
-      {activity.route && (
-        <Pressable
-          style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}
-          onPress={() => onOpen(activity.route)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Open for ${activity.title}`}
-        >
-          <Text style={styles.openText}>Open</Text>
-          <Ionicons name="chevron-forward" size={12} color="#c4b5fd" />
-        </Pressable>
-      )}
-    </Pressable>
+        <View style={styles.rowContent}>
+          <View style={styles.rowTitleLine}>
+            <View style={[styles.iconWrap, { backgroundColor: categoryMeta.bg }]}>
+              <Ionicons name={activity.icon} size={14} color={categoryMeta.color} />
+            </View>
+            <Text style={[styles.categoryLabel, { color: categoryMeta.color }]}>
+              {categoryMeta.label}
+            </Text>
+            {skipped ? <Text style={styles.skippedTag}>Skipped</Text> : null}
+          </View>
+          <Text style={[styles.rowTitle, completed && styles.rowTitleCompleted]}>
+            {activity.title}
+          </Text>
+          <Text style={styles.rowDescription}>{activity.description}</Text>
+        </View>
+      </Pressable>
+
+      <View style={styles.rowActions}>
+        {!completed ? (
+          <>
+            <Pressable
+              style={({ pressed }) => [styles.miniButton, pressed && styles.pressed]}
+              onPress={() => onSkip(activity.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Skip ${activity.title}`}
+            >
+              <Text style={styles.miniButtonText}>Skip</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.miniButton, pressed && styles.pressed]}
+              onPress={() => onReplace(activity.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Replace ${activity.title}`}
+            >
+              <Text style={styles.miniButtonText}>Replace</Text>
+            </Pressable>
+          </>
+        ) : null}
+        {activity.route ? (
+          <Pressable
+            style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}
+            onPress={() => onOpen(activity.route)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Open for ${activity.title}`}
+          >
+            <Text style={styles.openText}>Open</Text>
+            <Ionicons name="chevron-forward" size={12} color="#c4b5fd" />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -110,7 +139,7 @@ export default function DailyRecoveryPlanCard({ refreshKey, onOpenActivity, onPl
       if (!current) return current;
       const activities = current.activities.map((activity) =>
         activity.id === activityId
-          ? { ...activity, completed: !activity.completed }
+          ? { ...activity, completed: !activity.completed, skipped: false }
           : activity
       );
       const completed = Object.fromEntries(
@@ -126,6 +155,26 @@ export default function DailyRecoveryPlanCard({ refreshKey, onOpenActivity, onPl
     try {
       const result = await toggleRecoveryPlanActivity(activityId);
       planDateRef.current = result.date;
+      setPlan(result);
+      onPlanChange?.();
+    } catch {
+      loadPlan();
+    }
+  }, [loadPlan, onPlanChange]);
+
+  const handleSkip = useCallback(async (activityId) => {
+    try {
+      const result = await skipRecoveryPlanActivity(activityId);
+      setPlan(result);
+      onPlanChange?.();
+    } catch {
+      loadPlan();
+    }
+  }, [loadPlan, onPlanChange]);
+
+  const handleReplace = useCallback(async (activityId) => {
+    try {
+      const result = await replaceRecoveryPlanActivity(activityId);
       setPlan(result);
       onPlanChange?.();
     } catch {
@@ -180,6 +229,8 @@ export default function DailyRecoveryPlanCard({ refreshKey, onOpenActivity, onPl
                 key={activity.id}
                 activity={activity}
                 onToggle={handleToggle}
+                onSkip={handleSkip}
+                onReplace={handleReplace}
                 onOpen={onOpenActivity}
               />
             ))}
@@ -310,13 +361,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     padding: 14,
     borderRadius: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
+    gap: 10,
+  },
+  rowMain: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     ...Platform.select({
       web: { cursor: 'pointer' },
       default: {},
@@ -325,6 +381,36 @@ const styles = StyleSheet.create({
   rowCompleted: {
     backgroundColor: 'rgba(124, 58, 237, 0.14)',
     borderColor: 'rgba(167, 139, 250, 0.35)',
+  },
+  rowSkipped: {
+    opacity: 0.72,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  rowActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingLeft: 38,
+  },
+  miniButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(196, 181, 253, 0.25)',
+  },
+  miniButtonText: {
+    color: '#c4b5fd',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  skippedTag: {
+    color: 'rgba(255,255,255,0.45)',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   checkbox: {
     width: 26,
