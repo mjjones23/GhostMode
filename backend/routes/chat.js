@@ -5,6 +5,8 @@ const { generateOpenAIReply, isOpenAIConfigured } = require('../openaiCoach');
 const { sanitizeCoachContext } = require('../coachContext');
 const { memoriesAllowedForPrompt } = require('../coachMemory');
 const { enforceAiQuota } = require('../quotaGuard');
+const { sanitizePersonalityId } = require('../coachPersonalities');
+const { recordServerVoiceUsage } = require('../voiceUsageStore');
 
 const router = express.Router();
 
@@ -25,7 +27,7 @@ function failureCategory(error) {
   return 'provider error';
 }
 
-function mockResponse(userText, category) {
+function mockResponse(userText, category, personalityId = 'balanced') {
   console.log('[AI Coach] mock fallback used: yes —', category);
 
   return {
@@ -33,6 +35,7 @@ function mockResponse(userText, category) {
     crisis: false,
     source: 'backend',
     mode: 'mock',
+    personalityId,
   };
 }
 
@@ -45,7 +48,11 @@ router.post('/chat', async (req, res) => {
       memories: rawMemories,
       accountId,
       enforceQuota,
+      personalityId: rawPersonalityId,
+      channel,
     } = req.body;
+
+    const personalityId = sanitizePersonalityId(rawPersonalityId);
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: 'messages array is required' });
@@ -68,6 +75,8 @@ router.post('/chat', async (req, res) => {
       crisis,
       context: personalizationContext ? 'present' : 'none',
       quotaRequested: Boolean(enforceQuota),
+      personalityId,
+      channel: channel === 'voice' ? 'voice' : 'text',
     });
 
     if (!userText) {
@@ -107,7 +116,8 @@ router.post('/chat', async (req, res) => {
           messages,
           userText,
           personalizationContext,
-          savedMemories
+          savedMemories,
+          personalityId
         );
 
         if (detectCrisis(reply)) {
@@ -117,11 +127,19 @@ router.post('/chat', async (req, res) => {
         console.log('[AI Coach] OpenAI called: yes');
         console.log('[AI Coach] mock fallback used: no');
 
+        if (channel === 'voice') {
+          await recordServerVoiceUsage(accountId, 'chat_response', {
+            mode: 'openai',
+            personalityId,
+          });
+        }
+
         return res.json({
           reply,
           crisis: false,
           source: 'backend',
           mode: 'openai',
+          personalityId,
           contextUsed: Boolean(personalizationContext),
           quota: quota.status
             ? {
@@ -135,21 +153,26 @@ router.post('/chat', async (req, res) => {
         });
       } catch (error) {
         console.log('[AI Coach] OpenAI called: yes (failed)');
-        return res.json(mockResponse(userText, failureCategory(error)));
+        return res.json(
+          mockResponse(userText, failureCategory(error), personalityId)
+        );
       }
     }
 
     console.log('[AI Coach] OpenAI called: no (key missing)');
-    return res.json(mockResponse(userText, 'openai not configured'));
+    return res.json(
+      mockResponse(userText, 'openai not configured', personalityId)
+    );
   } catch {
     try {
       const lastUser = [...(req.body?.messages || [])]
         .reverse()
         .find((message) => message.role === 'user');
       const userText = String(req.body?.userMessage || lastUser?.content || '').trim();
+      const personalityId = sanitizePersonalityId(req.body?.personalityId);
 
       console.log('[AI Coach] OpenAI called: no (handler error)');
-      return res.json(mockResponse(userText, 'handler error'));
+      return res.json(mockResponse(userText, 'handler error', personalityId));
     } catch {
       return res.status(500).json({
         error: 'Could not generate a coach reply. Try again in a moment.',

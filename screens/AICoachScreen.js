@@ -38,7 +38,16 @@ import { usePremium } from '../context/PremiumContext';
 import { clientShouldEnforceQuota } from '../utils/aiQuota';
 import AiLimitCard from '../components/AiLimitCard';
 import AudioRecommendCard from '../components/AudioRecommendCard';
+import CoachPersonalityPicker from '../components/CoachPersonalityPicker';
 import { recommendTracksForCoachIntent } from '../utils/audioRecommendations';
+import {
+  isCoachPersonalitiesEnabled,
+  isVoiceCoachingEnabled,
+} from '../config/featureFlags';
+import {
+  getSelectedCoachPersonality,
+  setSelectedCoachPersonality,
+} from '../services/coachPersonalityService';
 
 const INITIAL_MESSAGES = [
   {
@@ -281,10 +290,13 @@ export default function AICoachScreen() {
   const [lastReplyMode, setLastReplyMode] = useState(null);
   const [chatHydrated, setChatHydrated] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(null);
+  const [coachPersonality, setCoachPersonality] = useState(null);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const skipAnimateIds = useRef(new Set(INITIAL_MESSAGES.map((msg) => msg.id)));
   const isNearBottomRef = useRef(true);
+  const personalitiesEnabled = isCoachPersonalitiesEnabled();
+  const voiceEnabled = isVoiceCoachingEnabled();
 
   const scrollToBottom = useCallback((animated = true, force = false) => {
     if (!force && !isNearBottomRef.current) return;
@@ -337,6 +349,10 @@ export default function AICoachScreen() {
       setChatHydrated(true);
     });
 
+    getSelectedCoachPersonality().then((personality) => {
+      if (active) setCoachPersonality(personality);
+    });
+
     return () => {
       active = false;
     };
@@ -384,6 +400,8 @@ export default function AICoachScreen() {
         savedMemories,
         accountId: user?.uid || null,
         enforceQuota,
+        personalityId: coachPersonality?.id || null,
+        channel: 'text',
       });
 
       if (result.quotaExceeded) {
@@ -513,6 +531,30 @@ export default function AICoachScreen() {
           lastReplyMode={lastReplyMode}
           errorHint={backendError}
         />
+
+        {personalitiesEnabled ? (
+          <View style={styles.personalityWrap}>
+            <CoachPersonalityPicker
+              selectedId={coachPersonality?.id}
+              compact
+              onSelect={async (id) => {
+                const next = await setSelectedCoachPersonality(id);
+                setCoachPersonality(next);
+              }}
+            />
+          </View>
+        ) : null}
+
+        {voiceEnabled ? (
+          <Pressable
+            style={styles.voiceSwitchRow}
+            onPress={() => navigateToAppScreen(navigation, 'VoiceCoach')}
+            accessibilityRole="button"
+            accessibilityLabel="Switch to voice coaching"
+          >
+            <Text style={styles.voiceSwitchText}>Switch to voice coaching</Text>
+          </Pressable>
+        ) : null}
 
         {messages.length <= INITIAL_MESSAGES.length && !isTyping ? (
           <View style={{ paddingHorizontal: 16 }}>
@@ -673,6 +715,23 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.3,
+  },
+  personalityWrap: {
+    paddingHorizontal: 16,
+    marginBottom: 10,
+  },
+  voiceSwitchRow: {
+    alignSelf: 'center',
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  voiceSwitchText: {
+    color: '#c4b5fd',
+    fontWeight: '700',
+    fontSize: 13,
   },
   headerSubtitle: {
     color: 'rgba(255, 255, 255, 0.55)',

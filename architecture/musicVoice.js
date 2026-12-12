@@ -18,7 +18,9 @@ import {
   MUSIC_PLAYER_ENABLED,
   VOICE_COACH_ENABLED,
   isMusicHubEnabled,
+  isVoiceCoachingEnabled,
 } from '../config/featureFlags';
+import { getVoiceCoachingFeatureStatus } from './voiceCoaching';
 import {
   MUSIC_CATEGORIES,
   MUSIC_HUB_GROUPS,
@@ -76,29 +78,36 @@ export const MUSIC_PLAYER_DESIGN = {
 export const VOICE_PIPELINE_DESIGN = {
   screen: 'VoiceCoach',
   steps: [
-    'Request mic permission',
-    'Record with useAudioRecorder',
-    'POST /voice/transcribe (server key)',
-    'Existing /chat coach pipeline',
-    'POST /voice/speak for TTS when configured',
+    'Request mic permission only when starting a session',
+    'Record with useAudioRecorder (push-to-talk)',
+    'POST /voice/transcribe (server key; stubbed without activation)',
+    'Existing /chat coach pipeline + personality overlay',
+    'POST /voice/speak when configured, else expo-speech on-device',
+    'Realtime credential mint stubbed at POST /voice/realtime/session',
   ],
   crisisHandling: [
     'detectCrisis on transcript',
     'Skip coaching TTS on crisis',
     'Show 988 safety copy',
   ],
+  seeAlso: 'architecture/voiceCoaching.js',
 };
 
 export function getMediaFeatureStatus() {
   return {
     musicEnabled: isMusicHubEnabled(),
     musicFlagDefault: MUSIC_PLAYER_ENABLED,
-    voiceEnabled: VOICE_COACH_ENABLED,
+    voiceEnabled: isVoiceCoachingEnabled(),
+    voiceFlagDefault: VOICE_COACH_ENABLED,
+    voiceCoaching: getVoiceCoachingFeatureStatus(),
     catalogCount: MUSIC_CATALOG.length,
     categories: MUSIC_CATEGORIES.length,
     hubGroups: MUSIC_HUB_GROUPS.length,
     pendingAssets: PENDING_AUDIO_ASSETS.length,
-    modules: REQUIRED_NATIVE_MODULES,
+    modules: {
+      ...REQUIRED_NATIVE_MODULES,
+      speech: 'expo-speech',
+    },
     originalAudioOnly: MUSIC_CATALOG.every(
       (track) => track.license === 'original' || track.license === 'licensed'
     ),

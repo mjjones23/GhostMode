@@ -45,7 +45,8 @@ async function postChat(
   userMessage,
   personalizationContext = null,
   savedMemories = null,
-  quotaOptions = null
+  quotaOptions = null,
+  extra = null
 ) {
   const baseUrl = getCoachApiUrl();
   if (!baseUrl) {
@@ -70,6 +71,12 @@ async function postChat(
       requestBody.accountId = quotaOptions.accountId;
     }
   }
+  if (extra?.personalityId) {
+    requestBody.personalityId = extra.personalityId;
+  }
+  if (extra?.channel) {
+    requestBody.channel = extra.channel;
+  }
 
   // Counts, key names, and lengths only — never message, memory, or journal text.
   console.log('[AI Coach] request sent to backend:', {
@@ -79,6 +86,8 @@ async function postChat(
     contextKeys: personalizationContext ? Object.keys(personalizationContext) : [],
     memoryCount: savedMemories?.length || 0,
     enforceQuota: Boolean(quotaOptions?.enforceQuota),
+    personalityId: extra?.personalityId || null,
+    channel: extra?.channel || 'text',
   });
 
   const controller = new AbortController();
@@ -225,6 +234,8 @@ export async function fetchCoachReply({
   accountId = null,
   enforceQuota = false,
   proBypassSecret = null,
+  personalityId = null,
+  channel = 'text',
 } = {}) {
   const trimmedFromArg = String(userText || '').trim();
   const trimmedFromHistory = getLatestUserText(chatHistory);
@@ -285,6 +296,10 @@ export async function fetchCoachReply({
         enforceQuota,
         accountId,
         proBypassSecret,
+      },
+      {
+        personalityId: personalityId || undefined,
+        channel: channel === 'voice' ? 'voice' : 'text',
       }
     );
 

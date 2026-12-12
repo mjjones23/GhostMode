@@ -2,6 +2,10 @@ const OpenAI = require('openai');
 const { COACH_SYSTEM_PROMPT } = require('./coachPrompt');
 const { formatContextForPrompt } = require('./coachContext');
 const { formatMemoriesForPrompt } = require('./coachMemory');
+const {
+  getPersonalityOverlay,
+  sanitizePersonalityId,
+} = require('./coachPersonalities');
 
 let openaiClient = null;
 
@@ -64,7 +68,8 @@ async function generateOpenAIReply(
   messages,
   latestUserText,
   personalizationContext = null,
-  savedMemories = null
+  savedMemories = null,
+  personalityId = null
 ) {
   const openai = getOpenAIClient();
 
@@ -78,8 +83,10 @@ async function generateOpenAIReply(
     throw new Error('No valid messages to send to OpenAI');
   }
 
+  const safePersonalityId = sanitizePersonalityId(personalityId);
   const openaiMessages = [
     { role: 'system', content: COACH_SYSTEM_PROMPT },
+    { role: 'system', content: getPersonalityOverlay(safePersonalityId) },
   ];
 
   const contextBlock = formatContextForPrompt(personalizationContext);
@@ -100,6 +107,7 @@ async function generateOpenAIReply(
     latestUserChars: latest?.role === 'user' ? latest.content.length : 0,
     hasContext: Boolean(contextBlock),
     hasMemories: Boolean(memoryBlock),
+    personalityId: safePersonalityId,
   });
 
   const completion = await openai.chat.completions.create({

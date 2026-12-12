@@ -50,6 +50,9 @@ export const LEGACY_RECOVERY_KEY_CANDIDATES = [
   '@ghostmode/coach_memories',
   '@ghostmode/coach_memory_enabled',
   '@ghostmode/music_preferences',
+  '@ghostmode/coach_personality',
+  '@ghostmode/coach_voice_preference',
+  '@ghostmode/voice_usage_stats',
 ];
 
 let activeScopeId = null;

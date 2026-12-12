@@ -31,8 +31,13 @@ app.get('/health', (_req, res) => {
     freeAiLimit: FREE_LIMIT,
     proAiLimit: PRO_LIMIT,
     freeAiWindowMs: WINDOW_MS,
-    voiceSttConfigured: Boolean(process.env.VOICE_STT_API_KEY),
-    voiceTtsConfigured: Boolean(process.env.VOICE_TTS_API_KEY),
+    voiceSttConfigured: Boolean(process.env.OPENAI_API_KEY),
+    voiceTtsConfigured: Boolean(process.env.OPENAI_API_KEY),
+    voiceRealtimeActivated: false,
+    voiceHandsFreeActivated: false,
+    voiceUsageEnforcement: ['1', 'true', 'yes', 'on'].includes(
+      String(process.env.VOICE_USAGE_ENFORCEMENT || '').toLowerCase()
+    ),
     cloudSyncEnabled: ['1', 'true', 'yes', 'on'].includes(
       String(process.env.CLOUD_SYNC_ENABLED || '').toLowerCase()
     ),

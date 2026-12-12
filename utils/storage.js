@@ -58,6 +58,12 @@ export const STORAGE_KEYS = {
   COACH_MEMORY_ENABLED: '@ghostmode/coach_memory_enabled',
   /** Music Hub favorites, recent, player prefs (account-scoped). */
   MUSIC_PREFERENCES: '@ghostmode/music_preferences',
+  /** Selected AI Coach personality id (account-scoped). */
+  COACH_PERSONALITY: '@ghostmode/coach_personality',
+  /** Preferred spoken coach voice id (account-scoped). */
+  COACH_VOICE_PREFERENCE: '@ghostmode/coach_voice_preference',
+  /** Local voice-session usage counters for Batch 8 prep (account-scoped). */
+  VOICE_USAGE_STATS: '@ghostmode/voice_usage_stats',
 };
 
 export const GOAL_OPTIONS = [
@@ -124,6 +130,9 @@ export const SCOPED_RECOVERY_KEYS = [
   STORAGE_KEYS.COACH_MEMORIES,
   STORAGE_KEYS.COACH_MEMORY_ENABLED,
   STORAGE_KEYS.MUSIC_PREFERENCES,
+  STORAGE_KEYS.COACH_PERSONALITY,
+  STORAGE_KEYS.COACH_VOICE_PREFERENCE,
+  STORAGE_KEYS.VOICE_USAGE_STATS,
 ];
 
 /**
@@ -1216,6 +1225,45 @@ export async function loadMusicPreferences() {
 
 export async function saveMusicPreferences(prefs) {
   await writeJson(STORAGE_KEYS.MUSIC_PREFERENCES, prefs || {});
+}
+
+/** Coach personality preference — does not clear chat history when changed. */
+export async function loadCoachPersonalityId() {
+  const value = await storageGetItem(STORAGE_KEYS.COACH_PERSONALITY);
+  return value || null;
+}
+
+export async function saveCoachPersonalityId(personalityId) {
+  const id = String(personalityId || '').trim();
+  if (!id) {
+    await storageRemoveItem(STORAGE_KEYS.COACH_PERSONALITY);
+    return;
+  }
+  await storageSetItem(STORAGE_KEYS.COACH_PERSONALITY, id);
+}
+
+export async function loadCoachVoicePreference() {
+  return readJson(STORAGE_KEYS.COACH_VOICE_PREFERENCE, null);
+}
+
+export async function saveCoachVoicePreference(prefs) {
+  await writeJson(STORAGE_KEYS.COACH_VOICE_PREFERENCE, prefs || {});
+}
+
+export async function loadVoiceUsageStats() {
+  return readJson(STORAGE_KEYS.VOICE_USAGE_STATS, {
+    sessions: 0,
+    turns: 0,
+    sttRequests: 0,
+    ttsRequests: 0,
+    chatRequests: 0,
+    totalListenMs: 0,
+    updatedAt: null,
+  });
+}
+
+export async function saveVoiceUsageStats(stats) {
+  await writeJson(STORAGE_KEYS.VOICE_USAGE_STATS, stats || {});
 }
 
 export async function clearAllAppData() {

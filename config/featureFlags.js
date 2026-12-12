@@ -31,7 +31,18 @@ export {
 } from './musicFlags';
 
 /**
- * Voice Coach UI. Paid STT/TTS providers stay inactive without server keys.
- * Client can still record and fall back to typed coach replies.
+ * Voice coaching + personalities (Batch 7). Defaults OFF.
+ * Runtime: isVoiceCoachingEnabled() / isCoachPersonalitiesEnabled().
  */
-export const VOICE_COACH_ENABLED = true;
+export {
+  VOICE_COACHING_ENABLED,
+  COACH_PERSONALITIES_ENABLED,
+  VOICE_COACH_ENABLED,
+  HANDS_FREE_VOICE_ENABLED,
+  VOICE_REALTIME_ENABLED,
+  isVoiceCoachingEnabled,
+  isCoachPersonalitiesEnabled,
+  getVoiceRuntimeFlags,
+  __setVoiceFlagOverridesForTests,
+  __clearVoiceFlagOverridesForTests,
+} from './voiceFlags';

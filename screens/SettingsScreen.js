@@ -39,6 +39,10 @@ import { usePremium } from '../context/PremiumContext';
 import { usePremiumGate } from '../hooks/usePremiumGate';
 import { PREMIUM_ENABLED } from '../config/premiumFlags';
 import {
+  isCoachPersonalitiesEnabled,
+  isVoiceCoachingEnabled,
+} from '../config/featureFlags';
+import {
   REMINDER_BODY,
   requestReminderPermissionsWithAlert,
   showReminderScheduleFailureAlert,
@@ -47,11 +51,16 @@ import {
   cancelDailyReminderNotification,
 } from '../utils/reminderNotifications';
 import { ReminderTimePickerModal } from '../components/ReminderTimePicker';
+import CoachPersonalityPicker from '../components/CoachPersonalityPicker';
 import { dismissKeyboard } from '../utils/keyboard';
 import { useAuth } from '../context/AuthContext';
 import { navigateToAppScreen } from '../navigation/navigationHelpers';
 import ScreenLoader from '../components/ScreenLoader';
 import { daysAgoDateKey } from '../utils/dateMath';
+import {
+  getSelectedCoachPersonality,
+  setSelectedCoachPersonality,
+} from '../services/coachPersonalityService';
 
 const START_PRESETS_DAYS_AGO = [0, 7, 12, 30];
 
@@ -94,6 +103,9 @@ export default function SettingsScreen() {
   const [timePickerVisible, setTimePickerVisible] = useState(false);
   const [legacyOffer, setLegacyOffer] = useState(null);
   const [legacyMigrating, setLegacyMigrating] = useState(false);
+  const [coachPersonality, setCoachPersonality] = useState(null);
+  const personalitiesEnabled = isCoachPersonalitiesEnabled();
+  const voiceEnabled = isVoiceCoachingEnabled();
 
   const loadAll = useCallback(async () => {
     const scopeId = getActiveAccountScopeId() || user?.uid || null;
@@ -116,6 +128,8 @@ export default function SettingsScreen() {
     setNotificationTime(reminder.time);
     setCoachContextShare(Boolean(shareContext));
     setCoachMemoryEnabled(Boolean(memoryEnabled));
+    const personality = await getSelectedCoachPersonality();
+    setCoachPersonality(personality);
     setCoachMemories(memories);
     setLegacyOffer(migrationOffer);
     setLoading(false);
@@ -474,13 +488,32 @@ export default function SettingsScreen() {
             value="Ambient sounds"
             onPress={() => navigateToAppScreen(navigation, 'MusicHub')}
           />
-          <View style={styles.divider} />
-          <SettingsRow
-            label="Voice AI Coach"
-            value="Talk instead of text"
-            onPress={() => navigateToAppScreen(navigation, 'VoiceCoach')}
-          />
+          {voiceEnabled ? (
+            <>
+              <View style={styles.divider} />
+              <SettingsRow
+                label="Voice AI Coach"
+                value="Talk instead of text"
+                onPress={() => navigateToAppScreen(navigation, 'VoiceCoach')}
+              />
+            </>
+          ) : null}
         </View>
+
+        {personalitiesEnabled ? (
+          <>
+            <Text style={styles.sectionTitle}>AI Coach personality</Text>
+            <View style={[styles.card, styles.personalityCard]}>
+              <CoachPersonalityPicker
+                selectedId={coachPersonality?.id}
+                onSelect={async (id) => {
+                  const next = await setSelectedCoachPersonality(id);
+                  setCoachPersonality(next);
+                }}
+              />
+            </View>
+          </>
+        ) : null}
 
         <Text style={styles.sectionTitle}>No contact</Text>
         <View style={styles.card}>
@@ -839,6 +872,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.08)',
     marginBottom: 24,
     overflow: 'hidden',
+  },
+  personalityCard: {
+    padding: 14,
+    overflow: 'visible',
   },
   row: {
     flexDirection: 'row',

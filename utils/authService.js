@@ -127,6 +127,12 @@ export async function logoutUser() {
   } catch {
     // Music teardown must never block logout.
   }
+  try {
+    const { teardownVoiceCoaching } = require('../services/voiceSessionService');
+    await teardownVoiceCoaching();
+  } catch {
+    // Voice teardown must never block logout.
+  }
   await isolateCloudBoundDeviceState(null);
   await logoutLocalUser();
   // Keep scoped buckets on disk; unbind so the next account cannot read them.
