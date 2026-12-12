@@ -16,9 +16,9 @@ See `docs/BATCH10_STAGING_ENV.md`.
 - [x] Download Admin service account JSON (local only — never git / never via Cursor)
 - [x] Create empty Railway env **`ghostmode-staging`** (`c772ebbb-b10f-4a71-9d22-7acb565789ab`)
 - [x] Billing approved for staging service (~$3–12/mo)
-- [ ] Add staging backend service `ghostmode-backend-staging` (no auto-deploy until Firebase JSON set)
-- [ ] Set staging Railway vars (ceilings 100/1000; Free 10 / Pro 40; leave `OPENAI_API_KEY` unset)
-- [ ] Manually set `FIREBASE_SERVICE_ACCOUNT_JSON` (never via Cursor)
+- [x] Add staging backend service `ghostmode-backend-staging` (`bf71e992-e5bb-45c2-89fb-61e16b267b25`) — Offline, no deploy source yet
+- [x] Set staging Railway vars (ceilings 100/1000; Free 10 / Pro 40; `OPENAI_API_KEY` unset)
+- [ ] Manually set `FIREBASE_SERVICE_ACCOUNT_JSON` (never via Cursor) — **blocker**
 - [ ] Connect Git source + deploy staging + domain (**after** credentials)
 - [ ] Create budgeted OpenAI **staging** key (hard monthly cap + alerts)
 - [ ] Confirm production Railway/Firebase untouched

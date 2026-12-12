@@ -3,20 +3,21 @@
 **Commit baseline:** `9307319` (+ docs commits on this branch)  
 **Railway project:** `ghostmode-backend` (`c29c9aa0-f200-4220-b99e-d00d8aceceac`)  
 **Staging environment:** `ghostmode-staging` (`c772ebbb-b10f-4a71-9d22-7acb565789ab`)  
+**Staging service:** `ghostmode-backend-staging` (`bf71e992-e5bb-45c2-89fb-61e16b267b25`) — **Offline**, no Git/image source  
 **Production environment:** unchanged (`41a15f93-1899-4f2d-aad4-b441a82226f5`) — do not modify
 
-## Service plan (approved billable)
+## Service status (configured; not deployed)
 
 | Setting | Value |
 |---|---|
-| Service name | `ghostmode-backend-staging` (staging-only; separate from production `ghostmode-backend`) |
+| Service name | `ghostmode-backend-staging` (separate from production `ghostmode-backend`) |
 | Environment | `ghostmode-staging` only |
-| Root directory | `/backend` |
-| Builder | `DOCKERFILE` |
-| Dockerfile | `Dockerfile` (under root → `backend/Dockerfile`) |
-| Start | `npm start` |
-| Healthcheck | `/health` |
-| Auto-deploy | **Blocked** until Firebase JSON is set and source is connected deliberately |
+| Root directory | `/backend` ✅ |
+| Builder | `DOCKERFILE` ✅ |
+| Dockerfile | `Dockerfile` ✅ |
+| Start | `npm start` ✅ |
+| Healthcheck | `/health` ✅ |
+| Auto-deploy | **Blocked** (no repo/image source; no deployment) |
 | `OPENAI_API_KEY` | **Unset** |
 | Global AI ceilings | **100** daily / **1 000** monthly (~$2/day · $20/month) |
 | Free / Pro windows | **10** / **40** messages per **5 hours** |
