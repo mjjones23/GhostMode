@@ -24,9 +24,10 @@
     "test:batch5": "node scripts/test-batch5-personalized-recovery.js",
     "test:batch6": "node scripts/test-batch6-music-hub.js",
     "test:batch7": "node backend/test-voice.js && node scripts/test-batch7-voice-coaching.js",
+    "test:batch8": "node backend/test-batch8-premium.js && node scripts/test-batch8-premium.js",
     "test:firestore-rules": "firebase emulators:exec --only firestore --project ghost-mode-ai-dev \"node scripts/test-firestore-rules.js\"",
     "generate:ambient": "node scripts/generate-original-ambient.js",
-    "test": "npm run check:imports && npm run test:coach-context && npm run test:coach-memory && npm run test:password-migration && npm run test:batch1 && npm run test:batch2 && npm run test:batch3 && npm run test:batch4 && npm run test:batch5 && npm run test:batch6 && npm run test:batch7",
+    "test": "npm run check:imports && npm run test:coach-context && npm run test:coach-memory && npm run test:password-migration && npm run test:batch1 && npm run test:batch2 && npm run test:batch3 && npm run test:batch4 && npm run test:batch5 && npm run test:batch6 && npm run test:batch7 && npm run test:batch8",
     "build:ios": "eas build --platform ios --profile production --auto-submit",
     "build:ios:only": "eas build --platform ios --profile production",
     "submit:ios": "eas submit --platform ios --profile production --latest"
@@ -53,6 +54,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-purchases": "^12.2.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-web": "^0.21.4"

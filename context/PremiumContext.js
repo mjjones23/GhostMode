@@ -4,7 +4,10 @@ import {
   checkPremiumStatus,
   configurePurchases,
 } from '../services/purchasesService';
-import { PREMIUM_ENABLED } from '../config/premiumFlags';
+import {
+  PREMIUM_ENABLED,
+  isPremiumFeaturesEnabled,
+} from '../config/premiumFlags';
 
 const PremiumContext = createContext({
   isPremium: false,
@@ -44,16 +47,17 @@ export function PremiumProvider({ children }) {
   }, []);
 
   const subscribed = developerPremium || subscriptionPremium;
+  const premiumEnabled = isPremiumFeaturesEnabled();
 
   return (
     <PremiumContext.Provider
       value={{
-        // Free period: every user has full access while PREMIUM_ENABLED is false.
-        isPremium: !PREMIUM_ENABLED || subscribed,
+        // Free period: every user has full access while premium flag is false.
+        isPremium: !premiumEnabled || subscribed,
         developerPremium,
         subscriptionPremium,
         premiumLoaded,
-        premiumEnabled: PREMIUM_ENABLED,
+        premiumEnabled,
         refreshPremium,
         setDeveloperPremium,
       }}

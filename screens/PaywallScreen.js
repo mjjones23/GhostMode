@@ -1,87 +1,124 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   Pressable,
-  
   ScrollView,
   Platform,
   Alert,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import GhostSafeArea from '../components/GhostSafeArea';
 import { useNavigation } from '@react-navigation/native';
-import {
-  DEFAULT_PAYWALL_PLAN_ID,
-  PAYWALL_PLANS,
-} from '../config/revenuecat';
-import { PREMIUM_ENABLED } from '../config/premiumFlags';
+import { DEFAULT_PAYWALL_PLAN_ID } from '../config/revenuecat';
+import { isPremiumFeaturesEnabled } from '../config/premiumFlags';
 import { usePremium } from '../context/PremiumContext';
 import {
   getOfferings,
   purchasePackage,
   restorePurchases,
+  openManageSubscriptions,
 } from '../services/purchasesService';
+import {
+  getFreeFeatureList,
+  getProFeatureList,
+  calculateAnnualSavingsPercent,
+  PRO_PRICING,
+} from '../services/entitlementService';
 import ScreenBackButton from '../components/ScreenBackButton';
-
-const FEATURES = [
-  'Higher AI Coach limits (200 msgs / 5 hours)',
-  'Progress insights & weekly reports',
-  'Unlimited journal & mood history',
-  'Daily healing reminders',
-  'Pro Music Hub tracks + Voice AI Coach',
-];
 
 export default function PaywallScreen() {
   const navigation = useNavigation();
   const { refreshPremium } = usePremium();
   const [selectedPlan, setSelectedPlan] = useState(DEFAULT_PAYWALL_PLAN_ID);
   const [busy, setBusy] = useState(false);
+  const [packages, setPackages] = useState([]);
+  const [localized, setLocalized] = useState(false);
+  const premiumOn = isPremiumFeaturesEnabled();
 
-  const offerings = useMemo(
-    () =>
-      PAYWALL_PLANS.map((plan) => ({
-        ...plan,
-        revenueCatProductId: plan.productId,
-      })),
-    []
-  );
+  useEffect(() => {
+    let active = true;
+    getOfferings().then((offerings) => {
+      if (!active) return;
+      setPackages(offerings.packages || []);
+      setLocalized(Boolean(offerings.localized));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const plans = useMemo(() => {
+    if (packages.length) {
+      return packages.map((pkg) => ({
+        id: pkg.planId || pkg.plan?.id,
+        name: pkg.plan?.name || pkg.planId,
+        priceLabel: pkg.priceString,
+        price: pkg.price,
+        detail: pkg.plan?.detail,
+        badge: pkg.plan?.badge,
+        productId: pkg.productId,
+      }));
+    }
+    return [
+      {
+        id: 'monthly',
+        name: 'Monthly',
+        priceLabel: PRO_PRICING.monthly.priceLabel,
+        price: PRO_PRICING.monthly.priceUsd,
+        detail: PRO_PRICING.monthly.detail,
+        badge: null,
+        productId: PRO_PRICING.monthly.productId,
+      },
+      {
+        id: 'yearly',
+        name: 'Yearly',
+        priceLabel: PRO_PRICING.yearly.priceLabel,
+        price: PRO_PRICING.yearly.priceUsd,
+        detail: PRO_PRICING.yearly.detail,
+        badge: 'Best value',
+        productId: PRO_PRICING.yearly.productId,
+      },
+    ];
+  }, [packages]);
 
   const selectedPlanData =
-    offerings.find((plan) => plan.id === selectedPlan) ?? offerings[0];
+    plans.find((plan) => plan.id === selectedPlan) ?? plans[0];
+
+  const monthlyPrice =
+    plans.find((p) => p.id === 'monthly')?.price ?? PRO_PRICING.monthly.priceUsd;
+  const yearlyPrice =
+    plans.find((p) => p.id === 'yearly')?.price ?? PRO_PRICING.yearly.priceUsd;
+  const savings = calculateAnnualSavingsPercent(monthlyPrice, yearlyPrice);
 
   const startPurchase = async () => {
     if (!selectedPlanData || busy) return;
-
     setBusy(true);
     try {
-      // Mirrors future flow: getOfferings() → purchasePackage()
-      await getOfferings();
       const result = await purchasePackage({ planId: selectedPlanData.id });
 
-      if (!result.success) {
-        Alert.alert(
-          'Subscriptions unavailable',
-          'Ghost Mode Premium is not available for purchase yet. Please try again later.',
-          [{ text: 'OK' }]
-        );
+      if (result.cancelled) {
         return;
       }
 
-      if (result.demo) {
+      if (!result.success) {
         Alert.alert(
-          'Subscriptions coming soon',
-          'In-app purchases are not connected yet. Ghost Mode Premium will be available through the App Store when subscriptions go live.',
-          [{ text: 'OK', onPress: () => navigation.goBack() }]
+          result.demo || result.unavailable
+            ? 'Subscriptions not activated'
+            : 'Purchase unavailable',
+          result.message ||
+            'Ghost Mode Pro is not available for purchase in this build. No charge was made.',
+          [{ text: 'OK' }]
         );
         return;
       }
 
       await refreshPremium();
       Alert.alert(
-        'Welcome to Premium',
-        'Your Ghost Mode Premium subscription is active.',
+        'Welcome to Ghost Mode Pro',
+        'Your subscription is active. Thank you for supporting your recovery tools.',
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
     } finally {
@@ -91,20 +128,47 @@ export default function PaywallScreen() {
 
   const handleRestorePurchases = async () => {
     if (busy) return;
-
     setBusy(true);
     try {
       const result = await restorePurchases();
-
       if (result.restored) {
         await refreshPremium();
       }
-
       Alert.alert(result.title, result.message, [{ text: 'OK' }]);
     } finally {
       setBusy(false);
     }
   };
+
+  if (!premiumOn) {
+    return (
+      <GhostSafeArea style={styles.safe}>
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+          <ScreenBackButton />
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>Free access</Text>
+          </View>
+          <Text style={styles.title}>Everything is free right now</Text>
+          <Text style={styles.subtitle}>
+            Ghost Mode Pro subscriptions are prepared but not enabled in this
+            build. All features remain available.
+          </Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.button,
+              styles.buttonPrimary,
+              pressed && styles.buttonPressed,
+            ]}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Continue"
+          >
+            <Text style={styles.buttonPrimaryText}>Continue</Text>
+          </Pressable>
+        </ScrollView>
+      </GhostSafeArea>
+    );
+  }
 
   return (
     <GhostSafeArea style={styles.safe}>
@@ -114,78 +178,69 @@ export default function PaywallScreen() {
       >
         <ScreenBackButton />
 
-        {!PREMIUM_ENABLED ? (
-          <>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>Free access</Text>
-            </View>
-            <Text style={styles.title}>Everything is free right now</Text>
-            <Text style={styles.subtitle}>
-              All Ghost Mode AI features are currently free.
-            </Text>
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                styles.buttonPrimary,
-                pressed && styles.buttonPressed,
-              ]}
-              onPress={() => navigation.goBack()}
-            >
-              <Text style={styles.buttonPrimaryText}>Continue</Text>
-            </Pressable>
-          </>
-        ) : (
-          <>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>Ghost Mode Premium</Text>
+          <Text style={styles.badgeText}>Ghost Mode Pro</Text>
         </View>
 
-        <Text style={styles.title}>Unlock Ghost Mode Premium</Text>
+        <Text style={styles.title}>Support your recovery with Pro</Text>
         <Text style={styles.subtitle}>
-          Get deeper support when you need it most.
+          Higher AI limits, voice coaching, and the full music library — without
+          locking away crisis support or your saved history.
         </Text>
 
-        <View style={styles.featuresCard}>
-          {FEATURES.map((feature, index) => (
-            <View key={feature} style={styles.featureRow}>
-              <Text style={styles.featureCheck}>✓</Text>
-              <Text style={styles.featureText}>
-                {index + 1}. {feature}
-              </Text>
-            </View>
+        <View style={styles.compareCard}>
+          <Text style={styles.compareTitle}>Free</Text>
+          {getFreeFeatureList().map((item) => (
+            <Text key={`free-${item}`} style={styles.compareItem}>
+              · {item}
+            </Text>
+          ))}
+          <Text style={[styles.compareTitle, styles.compareProTitle]}>Pro</Text>
+          {getProFeatureList().map((item) => (
+            <Text key={`pro-${item}`} style={styles.compareItem}>
+              · {item}
+            </Text>
           ))}
         </View>
 
-        {offerings.map((plan) => {
+        {plans.map((plan) => {
           const selected = selectedPlan === plan.id;
-          const isYearly = plan.id === 'yearly';
-
           return (
             <Pressable
               key={plan.id}
               style={({ pressed }) => [
                 styles.planCard,
-                isYearly && styles.planCardYearly,
                 selected && styles.planCardSelected,
                 pressed && styles.buttonPressed,
               ]}
               onPress={() => setSelectedPlan(plan.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${plan.name} ${plan.priceLabel}`}
             >
               {plan.badge ? (
                 <View style={styles.bestValue}>
-                  <Text style={styles.bestValueText}>{plan.badge}</Text>
+                  <Text style={styles.bestValueText}>
+                    {plan.badge}
+                    {plan.id === 'yearly' && savings
+                      ? ` · Save ${savings}%`
+                      : ''}
+                  </Text>
                 </View>
               ) : null}
               <View style={styles.planHeader}>
                 <Text style={styles.planName}>{plan.name}</Text>
-                {selected && (
+                {selected ? (
                   <View style={styles.selectedPill}>
                     <Text style={styles.selectedPillText}>Selected</Text>
                   </View>
-                )}
+                ) : null}
               </View>
               <Text style={styles.planPrice}>{plan.priceLabel}</Text>
-              <Text style={styles.planDetail}>{plan.detail}</Text>
+              <Text style={styles.planDetail}>
+                {plan.detail}
+                {localized ? ' · App Store price' : ' · Proposed price'}
+              </Text>
             </Pressable>
           );
         })}
@@ -200,11 +255,15 @@ export default function PaywallScreen() {
             ]}
             onPress={startPurchase}
             disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={`Subscribe to ${selectedPlanData?.name || 'Pro'}`}
           >
             {busy ? (
               <ActivityIndicator color="#ffffff" />
             ) : (
-              <Text style={styles.buttonPrimaryText}>Continue</Text>
+              <Text style={styles.buttonPrimaryText}>
+                Continue with {selectedPlanData?.name || 'Pro'}
+              </Text>
             )}
           </Pressable>
 
@@ -213,10 +272,11 @@ export default function PaywallScreen() {
               styles.button,
               styles.buttonSecondary,
               (pressed || busy) && styles.buttonPressed,
-              busy && styles.buttonDisabled,
             ]}
             onPress={handleRestorePurchases}
             disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Restore purchases"
           >
             <Text style={styles.buttonSecondaryText}>Restore Purchases</Text>
           </Pressable>
@@ -227,27 +287,58 @@ export default function PaywallScreen() {
               styles.buttonSecondary,
               pressed && styles.buttonPressed,
             ]}
-            onPress={() => navigation.goBack()}
+            onPress={() => openManageSubscriptions()}
+            accessibilityRole="button"
+            accessibilityLabel="Manage subscription"
           >
-            <Text style={styles.buttonSecondaryText}>Back</Text>
+            <Text style={styles.buttonSecondaryText}>Manage Subscription</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.button,
+              styles.buttonSecondary,
+              pressed && styles.buttonPressed,
+            ]}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Continue free"
+          >
+            <Text style={styles.buttonSecondaryText}>Continue free</Text>
           </Pressable>
         </View>
 
         <Text style={styles.disclaimer}>
-          Subscriptions renew automatically unless canceled in your Apple ID settings.
-          Payment will be charged to your Apple ID account.
+          Subscriptions renew automatically unless canceled at least 24 hours
+          before the end of the current period in your Apple ID settings.
+          Payment is charged to your Apple ID. Pro AI limits are higher than
+          Free but not unlimited.
         </Text>
-          </>
-        )}
+
+        <View style={styles.legalRow}>
+          <Pressable
+            onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}
+            accessibilityRole="link"
+          >
+            <Text style={styles.legalLink}>Terms of Use (EULA)</Text>
+          </Pressable>
+          <Text style={styles.legalDot}>·</Text>
+          <Pressable
+            onPress={() =>
+              Linking.openURL('https://www.apple.com/legal/privacy/')
+            }
+            accessibilityRole="link"
+          >
+            <Text style={styles.legalLink}>Privacy Policy</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </GhostSafeArea>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
+  safe: { flex: 1 },
   scroll: {
     paddingHorizontal: 28,
     paddingTop: 24,
@@ -281,40 +372,37 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: 'rgba(255, 255, 255, 0.65)',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '500',
     textAlign: 'center',
-    lineHeight: 24,
-    marginBottom: 24,
-    maxWidth: 300,
+    lineHeight: 23,
+    marginBottom: 22,
+    maxWidth: 320,
   },
-  featuresCard: {
+  compareCard: {
     width: '100%',
     maxWidth: 340,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 20,
-    padding: 20,
+    padding: 18,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
-    marginBottom: 24,
+    marginBottom: 20,
   },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 14,
-  },
-  featureCheck: {
-    color: '#a78bfa',
-    fontSize: 16,
+  compareTitle: {
+    color: '#e9d5ff',
     fontWeight: '800',
-    width: 24,
-    marginRight: 8,
+    fontSize: 14,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
-  featureText: {
-    flex: 1,
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 15,
-    lineHeight: 22,
+  compareProTitle: { marginTop: 14 },
+  compareItem: {
+    color: 'rgba(255,255,255,0.78)',
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: 4,
   },
   planCard: {
     width: '100%',
@@ -326,22 +414,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
     marginBottom: 14,
   },
-  planCardYearly: {
-    marginTop: 4,
-  },
   planCardSelected: {
     borderColor: 'rgba(167, 139, 250, 0.7)',
     backgroundColor: 'rgba(124, 58, 237, 0.18)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#7c3aed',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.45,
-        shadowRadius: 12,
-      },
-      android: { elevation: 8 },
-      default: {},
-    }),
   },
   bestValue: {
     position: 'absolute',
@@ -356,7 +431,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   planHeader: {
     flexDirection: 'row',
@@ -364,38 +439,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  planName: {
-    color: '#ffffff',
-    fontSize: 20,
-    fontWeight: '700',
-  },
+  planName: { color: '#ffffff', fontSize: 20, fontWeight: '700' },
   selectedPill: {
     backgroundColor: 'rgba(167, 139, 250, 0.25)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
   },
-  selectedPillText: {
-    color: '#e9d5ff',
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  selectedPillText: { color: '#e9d5ff', fontSize: 11, fontWeight: '700' },
   planPrice: {
     color: '#ffffff',
     fontSize: 26,
     fontWeight: '800',
     marginBottom: 4,
   },
-  planDetail: {
-    color: 'rgba(255, 255, 255, 0.5)',
-    fontSize: 14,
-  },
-  productIdHint: {
-    color: 'rgba(167, 139, 250, 0.45)',
-    fontSize: 11,
-    marginTop: 8,
-    fontWeight: '600',
-  },
+  planDetail: { color: 'rgba(255, 255, 255, 0.5)', fontSize: 14 },
   actions: {
     width: '100%',
     maxWidth: 340,
@@ -414,22 +472,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#7c3aed',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#7c3aed',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.5,
-        shadowRadius: 14,
-      },
-      android: { elevation: 8 },
-      default: {},
-    }),
   },
-  buttonPrimaryText: {
-    color: '#ffffff',
-    fontSize: 17,
-    fontWeight: '700',
-  },
+  buttonPrimaryText: { color: '#ffffff', fontSize: 17, fontWeight: '700' },
   buttonSecondary: {
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
@@ -440,18 +484,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  buttonPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.98 }],
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
+  buttonPressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
+  buttonDisabled: { opacity: 0.7 },
   disclaimer: {
     color: 'rgba(255, 255, 255, 0.35)',
     fontSize: 12,
     textAlign: 'center',
-    maxWidth: 300,
+    maxWidth: 320,
     lineHeight: 18,
+    marginBottom: 12,
   },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  legalLink: { color: '#c4b5fd', fontSize: 12, fontWeight: '600' },
+  legalDot: { color: 'rgba(255,255,255,0.3)' },
 });

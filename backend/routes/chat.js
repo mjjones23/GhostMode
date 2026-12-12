@@ -89,10 +89,14 @@ router.post('/chat', async (req, res) => {
       return res.json(crisisResponse());
     }
 
+    const headerIdempotency =
+      typeof req.get === 'function' ? req.get('X-Idempotency-Key') : null;
     const quota = await enforceAiQuota(req, res, {
       accountId,
       // Client opts in when free-period flags say enforcement is on.
       skip: enforceQuota !== true,
+      kind: channel === 'voice' ? 'voice_turn' : 'chat',
+      idempotencyKey: req.body?.idempotencyKey || headerIdempotency,
     });
     if (!quota.allowed) {
       return undefined;
@@ -108,6 +112,23 @@ router.post('/chat', async (req, res) => {
       savedMemories ? savedMemories.length : 0
     );
 
+    const finishOk = async () => {
+      if (typeof quota.commit === 'function') {
+        await quota.commit();
+      }
+    };
+    const finishProviderAttempted = async () => {
+      // Provider was called — keep the charge even if the reply falls back.
+      if (typeof quota.commit === 'function') {
+        await quota.commit();
+      }
+    };
+    const finishRelease = async () => {
+      if (typeof quota.release === 'function') {
+        await quota.release();
+      }
+    };
+
     if (isOpenAIConfigured()) {
       console.log('[AI Coach] OpenAI called: attempting');
 
@@ -121,6 +142,8 @@ router.post('/chat', async (req, res) => {
         );
 
         if (detectCrisis(reply)) {
+          // Crisis guidance is non-billable — release the reservation.
+          await finishRelease();
           return res.json(crisisResponse());
         }
 
@@ -128,12 +151,13 @@ router.post('/chat', async (req, res) => {
         console.log('[AI Coach] mock fallback used: no');
 
         if (channel === 'voice') {
-          await recordServerVoiceUsage(accountId, 'chat_response', {
+          await recordServerVoiceUsage(quota.accountId || accountId, 'chat_response', {
             mode: 'openai',
             personalityId,
           });
         }
 
+        await finishOk();
         return res.json({
           reply,
           crisis: false,
@@ -146,13 +170,13 @@ router.post('/chat', async (req, res) => {
                 remaining: quota.status.remaining,
                 limit: quota.status.limit,
                 resetsAt: quota.status.resetsAt,
+                serverTime: Date.now(),
               }
-            : quota.pro
-              ? { unlimited: true }
-              : undefined,
+            : undefined,
         });
       } catch (error) {
         console.log('[AI Coach] OpenAI called: yes (failed)');
+        await finishProviderAttempted();
         return res.json(
           mockResponse(userText, failureCategory(error), personalityId)
         );
@@ -160,6 +184,7 @@ router.post('/chat', async (req, res) => {
     }
 
     console.log('[AI Coach] OpenAI called: no (key missing)');
+    await finishRelease();
     return res.json(
       mockResponse(userText, 'openai not configured', personalityId)
     );

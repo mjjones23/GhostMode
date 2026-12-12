@@ -2,6 +2,10 @@
  * Backend voice STT/TTS/auth/usage tests with mocked OpenAI (no paid calls).
  * Run: node backend/test-voice.js
  */
+process.env.REQUIRE_FIREBASE_IDENTITY = '0';
+process.env.USAGE_ALLOW_FILE_LEDGER = '1';
+process.env.USAGE_STORE = 'file';
+
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');

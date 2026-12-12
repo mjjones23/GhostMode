@@ -5,6 +5,7 @@
  * true  = restore subscription gating / paywalls.
  *
  * Keep RevenueCat, product IDs, and purchasesService intact either way.
+ * Production defaults stay false until Batch 8 is explicitly activated.
  */
 export const PREMIUM_ENABLED = false;
 
@@ -14,3 +15,73 @@ export const PREMIUM_ENABLED = false;
  * Keep false during the temporary free period.
  */
 export const AI_QUOTA_ENABLED = false;
+
+/** @type {null | { PREMIUM_ENABLED?: boolean, AI_QUOTA_ENABLED?: boolean }} */
+let testOverrides = null;
+
+export function __setPremiumFlagOverridesForTests(overrides) {
+  testOverrides = overrides ? { ...overrides } : null;
+}
+
+export function __clearPremiumFlagOverridesForTests() {
+  testOverrides = null;
+}
+
+function allowDevOverride() {
+  if (typeof __DEV__ !== 'undefined' && __DEV__) return true;
+  if (typeof __DEV__ === 'undefined') return true;
+  return false;
+}
+
+function readDevOverride(envKey, globalKey) {
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis[globalKey] === true) {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof process !== 'undefined' && process.env?.[envKey] === '1') {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+/** Runtime premium gate (production constant false unless overridden in tests/dev). */
+export function isPremiumFeaturesEnabled() {
+  if (testOverrides && typeof testOverrides.PREMIUM_ENABLED === 'boolean') {
+    return testOverrides.PREMIUM_ENABLED;
+  }
+  if (PREMIUM_ENABLED) return true;
+  if (
+    allowDevOverride() &&
+    readDevOverride(
+      'EXPO_PUBLIC_PREMIUM_DEV',
+      '__GHOSTMODE_PREMIUM_DEV_OVERRIDE__'
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isAiQuotaEnabled() {
+  if (testOverrides && typeof testOverrides.AI_QUOTA_ENABLED === 'boolean') {
+    return testOverrides.AI_QUOTA_ENABLED;
+  }
+  if (AI_QUOTA_ENABLED) return true;
+  if (
+    allowDevOverride() &&
+    readDevOverride(
+      'EXPO_PUBLIC_AI_QUOTA_DEV',
+      '__GHOSTMODE_AI_QUOTA_DEV_OVERRIDE__'
+    )
+  ) {
+    return true;
+  }
+  return false;
+}

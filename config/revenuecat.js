@@ -48,10 +48,21 @@ export const PRODUCT_IDS = {
 };
 
 /**
- * When true, purchases use demo alerts only (no App Store charge).
- * Set to false after RevenueCat + App Store Connect are configured.
+ * When true, purchases stay catalog-only (no App Store charge, no Pro unlock).
+ * Production / release builds force this OFF for StoreKit when keys exist, but
+ * demo mode still cannot unlock Pro (see purchasesService).
+ * Never enable demo success in production — purchasesService rejects unlocks.
  */
-export const USE_DEMO_PURCHASES = true;
+function readDemoPurchasesFlag() {
+  // Explicit env wins for sandbox/dev tooling.
+  const env = process.env.EXPO_PUBLIC_USE_DEMO_PURCHASES;
+  if (env === '0' || env === 'false') return false;
+  if (env === '1' || env === 'true') return true;
+  // Default: demo catalog only until live StoreKit is deliberately enabled.
+  return true;
+}
+
+export const USE_DEMO_PURCHASES = readDemoPurchasesFlag();
 
 /**
  * Paywall plan metadata shown in the UI.

@@ -83,9 +83,14 @@ export async function startVoiceSession({
   }
 
   try {
+    const { getAuthHeaders } = require('./authTokenService');
+    const authHeaders = await getAuthHeaders();
     const response = await fetch(`${getCoachApiUrl()}/voice/session/start`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify({
         accountId: accountId || undefined,
         personalityId,

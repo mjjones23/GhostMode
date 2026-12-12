@@ -38,6 +38,16 @@ app.get('/health', (_req, res) => {
     voiceUsageEnforcement: ['1', 'true', 'yes', 'on'].includes(
       String(process.env.VOICE_USAGE_ENFORCEMENT || '').toLowerCase()
     ),
+    appleAssnEnabled: ['1', 'true', 'yes', 'on'].includes(
+      String(process.env.APPLE_ASSN_ENABLED || '').toLowerCase()
+    ),
+    firebaseAuthConfigured: Boolean(
+      String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim() ||
+        process.env.GOOGLE_APPLICATION_CREDENTIALS
+    ),
+    aiUsageLedger: !['0', 'false', 'no', 'off'].includes(
+      String(process.env.AI_USAGE_LEDGER || '1').toLowerCase()
+    ),
     cloudSyncEnabled: ['1', 'true', 'yes', 'on'].includes(
       String(process.env.CLOUD_SYNC_ENABLED || '').toLowerCase()
     ),

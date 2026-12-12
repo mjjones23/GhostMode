@@ -25,6 +25,10 @@ const {
   resolveAuthenticatedVoiceSession,
 } = require('../voiceAuth');
 const {
+  resolveVerifiedAccount,
+  isFirebaseAuthConfigured,
+} = require('../firebaseAuth');
+const {
   isVoiceAiConfigured,
   transcribeAudioFile,
   synthesizeSpeech,
@@ -98,10 +102,25 @@ function safeUnlink(filePath) {
 /**
  * POST /voice/session/start
  */
-router.post('/voice/session/start', (req, res) => {
+router.post('/voice/session/start', async (req, res) => {
   if (!requireRateLimit(req, res, 'session-start', 20)) return;
 
-  const accountId = normalizeAccountId(req.body?.accountId);
+  let accountId = normalizeAccountId(req.body?.accountId);
+  // When Firebase Admin is configured OR quota enforcement requires identity,
+  // require a verified ID token and ignore body UID.
+  const { requiresFirebaseIdentity } = require('../firebaseAuth');
+  if (isFirebaseAuthConfigured() || requiresFirebaseIdentity()) {
+    const verified = await resolveVerifiedAccount(req, { requireFirebase: true });
+    if (!verified.ok) {
+      return res.status(verified.status).json({
+        error: verified.error,
+        message:
+          'A verified Firebase ID token is required to start voice sessions when cloud auth or quota enforcement is configured.',
+      });
+    }
+    accountId = verified.accountId;
+  }
+
   const personalityId = sanitizePersonalityId(req.body?.personalityId);
 
   const exceed = wouldExceedVoiceLimits(accountId, 'session_start');

@@ -2,31 +2,32 @@ import { useCallback } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { usePremium } from '../context/PremiumContext';
 import { navigateToAppScreen } from '../navigation/navigationHelpers';
-import { PREMIUM_ENABLED } from '../config/premiumFlags';
+import { isPremiumFeaturesEnabled } from '../config/premiumFlags';
 
 export function usePremiumGate() {
   const navigation = useNavigation();
   const { isPremium: subscribedPremium } = usePremium();
+  const premiumEnabled = isPremiumFeaturesEnabled();
 
   // Free period: treat every user as unlocked without deleting subscription plumbing.
-  const isPremium = !PREMIUM_ENABLED || subscribedPremium;
+  const isPremium = !premiumEnabled || subscribedPremium;
 
   const openPaywall = useCallback(() => {
-    if (!PREMIUM_ENABLED) return;
+    if (!premiumEnabled) return;
     navigateToAppScreen(navigation, 'Paywall');
-  }, [navigation]);
+  }, [navigation, premiumEnabled]);
 
   const requirePremium = useCallback(
     (onUnlocked) => {
-      if (!PREMIUM_ENABLED || isPremium) {
+      if (!premiumEnabled || isPremium) {
         onUnlocked?.();
         return true;
       }
       openPaywall();
       return false;
     },
-    [isPremium, openPaywall]
+    [isPremium, openPaywall, premiumEnabled]
   );
 
-  return { isPremium, requirePremium, openPaywall, premiumEnabled: PREMIUM_ENABLED };
+  return { isPremium, requirePremium, openPaywall, premiumEnabled };
 }

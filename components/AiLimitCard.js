@@ -2,7 +2,12 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { buildQuotaLimitCopy } from '../utils/aiQuota';
 
-export default function AiLimitCard({ quota, onUpgrade, onDismiss }) {
+export default function AiLimitCard({
+  quota,
+  onUpgrade,
+  onDismiss,
+  onFreeTools,
+}) {
   const copy = buildQuotaLimitCopy(quota);
 
   return (
@@ -26,6 +31,18 @@ export default function AiLimitCard({ quota, onUpgrade, onDismiss }) {
         >
           <Text style={styles.primaryText}>{copy.upgradeLabel}</Text>
         </Pressable>
+        {onFreeTools ? (
+          <Pressable
+            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+            onPress={onFreeTools}
+            accessibilityRole="button"
+            accessibilityLabel={copy.freeToolsLabel || 'Use free recovery tools'}
+          >
+            <Text style={styles.secondaryText}>
+              {copy.freeToolsLabel || 'Use free recovery tools'}
+            </Text>
+          </Pressable>
+        ) : null}
         {onDismiss ? (
           <Pressable
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}

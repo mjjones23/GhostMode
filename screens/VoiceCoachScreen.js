@@ -22,7 +22,7 @@ import VoiceOrb from '../components/VoiceOrb';
 import CoachPersonalityPicker from '../components/CoachPersonalityPicker';
 import { useAuth } from '../context/AuthContext';
 import { usePremium } from '../context/PremiumContext';
-import { hasEntitlement } from '../config/proEntitlements';
+import { hasEntitlement } from '../services/entitlementService';
 import {
   isVoiceCoachingEnabled,
   isCoachPersonalitiesEnabled,

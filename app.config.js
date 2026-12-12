@@ -61,11 +61,10 @@ export default {
           enableBackgroundPlayback: true,
         },
       ],
-      // LATER (RevenueCat + App Store subscriptions):
-      // 1. npm install react-native-purchases
-      // 2. Add EXPO_PUBLIC_REVENUECAT_IOS_API_KEY to .env (see config/revenuecat.js)
-      // 3. Uncomment and configure the plugin below after App Store Connect products exist
-      // ['react-native-purchases', { ios: { usesStoreKit2IfAvailable: true } }],
+      // RevenueCat / StoreKit (Batch 8). Package installed; plugin active for
+      // native builds. Purchases stay inactive until PREMIUM_ENABLED + keys +
+      // USE_DEMO_PURCHASES=false. Expo Go cannot complete real purchases.
+      'react-native-purchases',
     ],
     extra: {
       coachApiUrl: process.env.EXPO_PUBLIC_COACH_API_URL || '',

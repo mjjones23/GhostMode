@@ -3,9 +3,14 @@ const fs = require('fs');
 const path = require('path');
 
 process.env.QUOTA_ENFORCEMENT = 'true';
+process.env.REQUIRE_FIREBASE_IDENTITY = '0';
+process.env.USAGE_ALLOW_FILE_LEDGER = '1';
+process.env.USAGE_STORE = 'file';
+process.env.AI_USAGE_LEDGER = '1';
 process.env.AI_FREE_MESSAGE_LIMIT = '3';
 process.env.AI_FREE_WINDOW_MS = String(5 * 60 * 60 * 1000);
 process.env.QUOTA_DATA_DIR = path.join(__dirname, 'data-test-quota');
+process.env.USAGE_DATA_DIR = path.join(__dirname, 'data-test-quota');
 
 const {
   tryConsumeQuota,

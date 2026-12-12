@@ -1,5 +1,8 @@
-import { FREE_AI_QUOTA } from '../config/proEntitlements';
-import { AI_QUOTA_ENABLED, PREMIUM_ENABLED } from '../config/premiumFlags';
+import { FREE_AI_QUOTA, PRO_AI_QUOTA } from '../config/proEntitlements';
+import {
+  isAiQuotaEnabled,
+  isPremiumFeaturesEnabled,
+} from '../config/premiumFlags';
 
 export function formatQuotaResetTime(resetsAt) {
   if (!resetsAt) return null;
@@ -15,19 +18,22 @@ export function formatQuotaResetTime(resetsAt) {
 
 export function buildQuotaLimitCopy(quota) {
   const resetLabel = formatQuotaResetTime(quota?.resetsAt || quota?.resetsAtIso);
+  const pro = Boolean(quota?.pro);
+  const limit = quota?.limit || (pro ? PRO_AI_QUOTA.limit : FREE_AI_QUOTA.limit);
   return {
-    title: 'Free AI limit reached',
+    title: pro ? 'Pro AI limit reached' : 'Free AI limit reached',
     body: resetLabel
-      ? `You've used your ${FREE_AI_QUOTA.limit} free AI Coach messages for this ${FREE_AI_QUOTA.windowLabel} window. Your limit resets around ${resetLabel}.`
-      : `You've used your free AI Coach messages for now. Upgrade to Ghost Mode Pro for unlimited coaching, or try again after the window resets.`,
+      ? `You've used your ${limit} AI Coach messages for this window. Your limit resets around ${resetLabel}. Journaling, mood check-ins, streaks, and crisis support stay available.`
+      : `You've used your AI Coach messages for now. Free recovery tools stay available, and you can upgrade to Ghost Mode Pro for a higher allowance — not unlimited until costs are validated.`,
     resetLabel,
     upgradeLabel: 'See Ghost Mode Pro',
+    freeToolsLabel: 'Use free recovery tools',
   };
 }
 
 export function clientShouldEnforceQuota(_isPro) {
   // Free and Pro both use server windows when flags are on; limits differ by tier.
-  if (!AI_QUOTA_ENABLED || !PREMIUM_ENABLED) return false;
+  if (!isAiQuotaEnabled() || !isPremiumFeaturesEnabled()) return false;
   return true;
 }
 

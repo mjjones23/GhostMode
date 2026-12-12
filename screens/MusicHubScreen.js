@@ -31,7 +31,7 @@ import {
   stopPlayback,
 } from '../services/musicPlayerService';
 import { usePremium } from '../context/PremiumContext';
-import { hasEntitlement } from '../config/proEntitlements';
+import { hasEntitlement } from '../services/entitlementService';
 import { isMusicHubEnabled } from '../config/musicFlags';
 import { usePremiumGate } from '../hooks/usePremiumGate';
 import {

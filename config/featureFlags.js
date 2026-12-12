@@ -3,7 +3,14 @@
  * Flip these carefully — do not deploy production changes from this branch alone.
  */
 
-export { PREMIUM_ENABLED, AI_QUOTA_ENABLED } from './premiumFlags';
+export {
+  PREMIUM_ENABLED,
+  AI_QUOTA_ENABLED,
+  isPremiumFeaturesEnabled,
+  isAiQuotaEnabled,
+  __setPremiumFlagOverridesForTests,
+  __clearPremiumFlagOverridesForTests,
+} from './premiumFlags';
 export {
   CLOUD_AUTH_ENABLED,
   CLOUD_SYNC_ENABLED,
