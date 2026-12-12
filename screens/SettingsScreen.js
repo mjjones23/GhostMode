@@ -374,7 +374,7 @@ export default function SettingsScreen() {
           <View style={styles.divider} />
           <SettingsRow
             label="Cloud auth"
-            value="Local (cloud inactive)"
+            value="Local (Firebase ready, inactive)"
             showChevron={false}
           />
         </View>

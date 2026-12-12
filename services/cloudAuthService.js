@@ -1,72 +1,43 @@
 /**
- * Secure cloud authentication adapter (Firebase-ready).
+ * Secure cloud authentication adapter (Firebase).
  * Inactive until CLOUD_AUTH_ENABLED + Firebase env are set.
- * Never stores API secrets — only public Firebase web config.
+ * Local AsyncStorage accounts remain the default path.
  */
 
-import {
-  firebaseConfig,
-  getAuthMode,
-  hasFirebaseEnvConfig,
-  isFirebaseConfigured,
-} from '../config/firebaseConfig';
+import { getAuthMode, isFirebaseConfigured } from '../config/firebaseConfig';
 import { CLOUD_AUTH_ENABLED } from '../config/cloudFlags';
+import {
+  ensureFirebaseAuth,
+  getFirebaseBootstrapStatus,
+} from './firebaseApp';
 
-let firebaseApp = null;
-let firebaseAuth = null;
 let initError = null;
 
 export function getCloudAuthStatus() {
+  const bootstrap = getFirebaseBootstrapStatus();
   return {
     flagEnabled: CLOUD_AUTH_ENABLED,
-    envConfigured: hasFirebaseEnvConfig(),
+    envConfigured: bootstrap.envConfigured,
     ready: isFirebaseConfigured(),
     mode: getAuthMode(),
-    initError,
+    persistence: 'react-native-async-storage',
+    initError: initError || bootstrap.initError,
+    projectId: bootstrap.projectId,
   };
 }
 
 /**
- * Lazy-loads firebase SDK only when cloud auth is meant to run.
- * Returns null when unavailable so local auth keeps working.
+ * Initializes Firebase Auth with React Native AsyncStorage persistence.
+ * No-op while cloud auth is disabled so local accounts stay undisturbed.
  */
 export async function initCloudAuth() {
-  if (!isFirebaseConfigured()) {
-    return { ok: false, reason: 'cloud_auth_inactive' };
+  const result = ensureFirebaseAuth();
+  if (!result.ok) {
+    initError = result.error || result.reason || null;
+    return result;
   }
-
-  if (firebaseAuth) {
-    return { ok: true, auth: firebaseAuth };
-  }
-
-  try {
-    // Optional dependency — install with: npx expo install firebase
-    // eslint-disable-next-line import/no-extraneous-dependencies, global-require
-    const { initializeApp, getApps } = require('firebase/app');
-    // eslint-disable-next-line import/no-extraneous-dependencies, global-require
-    const {
-      getAuth,
-      initializeAuth,
-      getReactNativePersistence,
-    } = require('firebase/auth');
-    // eslint-disable-next-line import/no-extraneous-dependencies, global-require
-    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-
-    firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-    try {
-      firebaseAuth = initializeAuth(firebaseApp, {
-        persistence: getReactNativePersistence(AsyncStorage),
-      });
-    } catch {
-      firebaseAuth = getAuth(firebaseApp);
-    }
-
-    initError = null;
-    return { ok: true, auth: firebaseAuth };
-  } catch (error) {
-    initError = error?.message || 'firebase_sdk_unavailable';
-    return { ok: false, reason: 'firebase_sdk_unavailable', error: initError };
-  }
+  initError = null;
+  return { ok: true, auth: result.auth };
 }
 
 function mapFirebaseUser(user, nameHint = '') {
@@ -91,10 +62,9 @@ export async function cloudSignUp({ name, email, password }) {
   }
 
   try {
-    // eslint-disable-next-line import/no-extraneous-dependencies, global-require
     const { createUserWithEmailAndPassword, updateProfile } = require('firebase/auth');
     const credential = await createUserWithEmailAndPassword(
-      firebaseAuth,
+      ready.auth,
       String(email || '').trim(),
       String(password || '')
     );
@@ -126,10 +96,9 @@ export async function cloudLogin({ email, password }) {
   }
 
   try {
-    // eslint-disable-next-line import/no-extraneous-dependencies, global-require
     const { signInWithEmailAndPassword } = require('firebase/auth');
     const credential = await signInWithEmailAndPassword(
-      firebaseAuth,
+      ready.auth,
       String(email || '').trim(),
       String(password || '')
     );
@@ -148,11 +117,11 @@ export async function cloudLogin({ email, password }) {
 }
 
 export async function cloudLogout() {
-  if (!firebaseAuth) return { ok: true };
+  const ready = await initCloudAuth();
+  if (!ready.ok) return { ok: true, skipped: true };
   try {
-    // eslint-disable-next-line import/no-extraneous-dependencies, global-require
     const { signOut } = require('firebase/auth');
-    await signOut(firebaseAuth);
+    await signOut(ready.auth);
     return { ok: true };
   } catch (error) {
     return { ok: false, message: error?.message || 'Cloud logout failed.' };
@@ -162,5 +131,5 @@ export async function cloudLogout() {
 export async function cloudGetCurrentUser() {
   const ready = await initCloudAuth();
   if (!ready.ok) return null;
-  return mapFirebaseUser(firebaseAuth?.currentUser || null);
+  return mapFirebaseUser(ready.auth?.currentUser || null);
 }

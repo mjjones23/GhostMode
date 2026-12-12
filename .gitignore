@@ -25,6 +25,14 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
+*.log
+
+# Firebase emulator data
+.firebase/
 
 # macOS
 .DS_Store
@@ -51,3 +59,7 @@ backend/data/
 .expo-export-test/
 .expo-nav-test/
 .expo-bundle-test/
+
+# local backup archives (never commit)
+GhostMode-Backend-*-Backup.zip
+*.Backup.zip

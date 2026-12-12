@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Ghost Mode AI — Firestore security rules (Batch 3)
+// Deploy:
+//   npx firebase deploy --only firestore:rules --project ghost-mode-ai-dev
+//
+// Goals:
+// - Owner-only access under users/{uid}
+// - Deny unauthenticated and cross-account access
+// - Block credential fields on writes
+// - Keep CLOUD_* feature flags false until Auth + rules are verified
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Only evaluate request.resource on create/update (not read/delete).
+    function noCredentialFields() {
+      return request.resource != null
+        && !('password' in request.resource.data)
+        && !('passwordHash' in request.resource.data)
+        && !('apiKey' in request.resource.data);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && noCredentialFields();
+      allow delete: if isOwner(uid);
+
+      match /data/{docId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && noCredentialFields();
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

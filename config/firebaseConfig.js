@@ -1,16 +1,15 @@
 /**
- * Firebase setup for Ghost Mode Authentication (Batch 2).
+ * Firebase setup for Ghost Mode Authentication (Batch 3).
  *
  * Cloud auth stays OFF until CLOUD_AUTH_ENABLED is true AND env config is filled.
- * Firebase web API keys are public identifiers — still keep them in `.env`.
- * Protect the project with Auth rules and App Check before production launch.
+ * Firebase web API keys are public identifiers — still keep them in Git-ignored `.env`.
+ * Protect the project with Auth Email/Password, Firestore rules, and App Check before launch.
  *
- * Setup:
- * 1. Create a Firebase project
- * 2. Add EXPO_PUBLIC_FIREBASE_* values to root `.env`
- * 3. npm install firebase
- * 4. Set CLOUD_AUTH_ENABLED = true in config/cloudFlags.js (dev only at first)
- * 5. Keep CLOUD_MIGRATION_ENABLED false until migration is reviewed
+ * Local setup:
+ * 1. Copy Firebase web config into root `.env` as EXPO_PUBLIC_FIREBASE_*
+ * 2. Ensure `firebase` is installed (`npx expo install firebase`)
+ * 3. Keep CLOUD_AUTH_ENABLED / CLOUD_SYNC_ENABLED / CLOUD_MIGRATION_ENABLED false
+ *    until Console Auth + Firestore rules are verified
  */
 
 import { CLOUD_AUTH_ENABLED } from './cloudFlags';
@@ -21,7 +20,7 @@ import { CLOUD_AUTH_ENABLED } from './cloudFlags';
  */
 export const USE_LOCAL_AUTH = !CLOUD_AUTH_ENABLED;
 
-/** Firebase project settings — empty until you add `.env` values. */
+/** Firebase project settings — loaded from EXPO_PUBLIC_* env (never hardcode secrets). */
 export const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
@@ -48,4 +47,8 @@ export function isFirebaseConfigured() {
 /** Which auth backend the app should use. */
 export function getAuthMode() {
   return isFirebaseConfigured() ? 'firebase' : 'local';
+}
+
+export function getFirebaseProjectLabel() {
+  return firebaseConfig.projectId || 'unconfigured';
 }
