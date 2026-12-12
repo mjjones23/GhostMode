@@ -25,15 +25,18 @@ const UNIT_COST = {
 };
 
 const spendingConfig = {
-  /** Per-account ceilings (units). 0 = disabled for that ceiling. */
-  accountDailyUnits: envInt('AI_ACCOUNT_DAILY_SPEND_UNITS', 60),
-  accountMonthlyUnits: envInt('AI_ACCOUNT_MONTHLY_SPEND_UNITS', 600),
+  /**
+   * Per-account ceilings (units). 0 = disabled for that ceiling.
+   * Batch 10 provisional staging defaults (not approved production limits).
+   */
+  accountDailyUnits: envInt('AI_ACCOUNT_DAILY_SPEND_UNITS', 40),
+  accountMonthlyUnits: envInt('AI_ACCOUNT_MONTHLY_SPEND_UNITS', 300),
   /** Global ceilings across all accounts. */
-  globalDailyUnits: envInt('AI_GLOBAL_DAILY_CEILING', 50000),
-  globalMonthlyUnits: envInt('AI_GLOBAL_MONTHLY_CEILING', 800000),
+  globalDailyUnits: envInt('AI_GLOBAL_DAILY_CEILING', 5000),
+  globalMonthlyUnits: envInt('AI_GLOBAL_MONTHLY_CEILING', 100000),
   /** Separate voice budgets (counts / UTC day). */
-  voiceSttPerDay: envInt('VOICE_MAX_STT_PER_DAY', 80),
-  voiceTtsPerDay: envInt('VOICE_MAX_TTS_PER_DAY', 80),
+  voiceSttPerDay: envInt('VOICE_MAX_STT_PER_DAY', 30),
+  voiceTtsPerDay: envInt('VOICE_MAX_TTS_PER_DAY', 30),
   voiceSttFreePerDay: envInt('VOICE_FREE_STT_PER_DAY', 0),
   voiceTtsFreePerDay: envInt('VOICE_FREE_TTS_PER_DAY', 0),
   /** Request guards */
@@ -63,16 +66,27 @@ function dayKey(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10);
 }
 
-/** Recommended limits for docs — not auto-applied. */
+/**
+ * Batch 10 provisional staging limits — documented for Railway env.
+ * Not approved production commercial policy.
+ */
 const RECOMMENDED_LIMITS = {
   freeMessagesPerWindow: 10,
   freeWindowHours: 5,
   proMessagesPerWindow: 40,
   proWindowHours: 5,
+  accountDailyUnits: 40,
+  accountMonthlyUnits: 300,
+  globalDailyUnitsStaging: 5000,
+  globalMonthlyUnitsStaging: 100000,
+  voiceSttPerDay: 30,
+  voiceTtsPerDay: 30,
+  /** 1 spend unit ≈ one text coach reply ≈ $0.02 estimated OpenAI cost. */
+  usdPerSpendUnit: 0.02,
   rationale:
-    'Pro annual net after ~15% Apple commission ≈ $33.99/year. At ~$0.02/reply, sustainable Pro budget ≈ 4–5 replies/day average; provisional product window of 40/5h with global ceilings protects tails. Free stays 10/5h.',
+    'Pro annual net after ~15% Apple commission ≈ $33.99/year (~$2.83/mo). At $0.02/unit, sustainable average ≈ 4–5 units/day. Staging uses 40/5h window + 40 daily / 300 monthly account ceilings + voice 30/day. Free stays 10/5h.',
   pricingUsd: { monthly: 4.99, annual: 39.99 },
-  note: 'Do not activate recommended Pro window without product approval.',
+  note: 'Provisional staging only — do not treat as approved production limits.',
 };
 
 module.exports = {

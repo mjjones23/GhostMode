@@ -44,11 +44,12 @@ export const FREE_AI_QUOTA = {
 };
 
 /**
- * Pro AI allowance (server-configurable later via env).
- * Higher than free; not unlimited by default for cost control.
+ * Pro AI allowance (Batch 10 provisional staging default).
+ * Not an approved production commercial limit — override via server env.
+ * Higher than free; not unlimited.
  */
 export const PRO_AI_QUOTA = {
-  limit: 200,
+  limit: 40,
   windowMs: 5 * 60 * 60 * 1000,
   windowLabel: '5 hours',
 };

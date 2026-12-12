@@ -173,7 +173,7 @@ async function run() {
   // --- Entitlements / crisis ---
   const entitlements = loadAppModule('config/proEntitlements.js');
   assert.strictEqual(entitlements.FREE_AI_QUOTA.limit, 10);
-  assert.strictEqual(entitlements.PRO_AI_QUOTA.limit, 200);
+  assert.strictEqual(entitlements.PRO_AI_QUOTA.limit, 40);
   assert.strictEqual(entitlements.PRO_PRICING.monthly.priceUsd, 4.99);
   assert.strictEqual(entitlements.PRO_PRICING.yearly.priceUsd, 39.99);
   assert.strictEqual(entitlements.hasEntitlement('CRISIS_SOS', false), true);

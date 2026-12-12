@@ -1,73 +1,73 @@
-# Ghost Mode AI v2.0 — Batch 10 checklist (do not start until Batch 9 is approved)
+# Ghost Mode AI v2.0 — Batch 10 checklist
 
-Batch 10 is **not started**. Use this checklist when release activation begins.
+**Branch:** `cursor/v2.0-batch10-release`  
+**Base:** Batch 9 `13e47d72`  
+
+Provisional staging limits (not production approval): Free **10/5h** · Pro **40/5h** · $4.99 / $39.99.  
+See `docs/BATCH10_STAGING_ENV.md`.
+
+---
 
 ## A. Staging foundation
 
+- [ ] **STOP HERE FIRST:** Create/designate Firebase staging project (manual — see stop instructions)
+- [ ] Enable Email/Password Auth on that project
+- [ ] Deploy/verify Firestore rules for staging
+- [ ] Download Admin service account JSON (Railway secret only)
 - [ ] Provision staging Railway service (separate from production)
-- [ ] Provision staging Firebase project + Auth + Firestore rules
-- [ ] Set `EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID` to that project only
-- [ ] Create budgeted OpenAI staging key (hard monthly cap + alerts)
-- [ ] Configure Railway staging env vars from `docs/BATCH9_RELEASE_SETUP.md`
-- [ ] Confirm `USAGE_STORE=firestore` + `REQUIRE_FIREBASE_IDENTITY=1`
+- [ ] Set Railway env from `docs/BATCH9_RELEASE_SETUP.md` + `docs/BATCH10_STAGING_ENV.md`
+- [ ] Set `AI_PRO_MESSAGE_LIMIT=40` and staging spend ceilings
+- [ ] `USAGE_STORE=firestore` + `REQUIRE_FIREBASE_IDENTITY=1`
+- [ ] Create budgeted OpenAI **staging** key (hard monthly cap + alerts)
 - [ ] Confirm production Railway/Firebase untouched
 
-## B. EAS staging build
+## B. EAS staging build (after A)
 
-- [ ] Set EAS secrets: `EXPO_PUBLIC_COACH_API_URL` (staging HTTPS only)
-- [ ] Set EAS secrets for staging Firebase `EXPO_PUBLIC_FIREBASE_*`
-- [ ] Build: `eas build --platform ios --profile staging`
-- [ ] Verify build `EXPO_PUBLIC_APP_ENV=staging`
-- [ ] Verify staging build **cannot** call production Railway host
+- [ ] EAS secret `EXPO_PUBLIC_COACH_API_URL` = staging HTTPS only
+- [ ] EAS secrets `EXPO_PUBLIC_FIREBASE_*` + `EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID`
+- [ ] `eas build --platform ios --profile staging` (**approval required**)
+- [ ] Verify `EXPO_PUBLIC_APP_ENV=staging` and production host blocked
 - [ ] Install on physical iPhone (not live App Store binary)
 
 ## C. Subscriptions (sandbox)
 
 - [ ] App Store Connect products `ghost_monthly` / `ghost_yearly`
-- [ ] RevenueCat sandbox app + `premium` entitlement mapping
+- [ ] RevenueCat sandbox + `premium` entitlement
 - [ ] Webhook → staging `/entitlements/revenuecat-webhook`
-- [ ] ASSN V2 → staging `/entitlements/app-store-notifications` (crypto verify)
-- [ ] Sandbox purchase / restore / cancel / refund paths
-- [ ] Confirm demo purchases never unlock Pro
+- [ ] ASSN V2 → staging `/entitlements/app-store-notifications`
+- [ ] Sandbox purchase / restore / cancel / refund
+- [ ] Demo purchases never unlock Pro
 
 ## D. Feature flag order (staging only)
 
 - [ ] Cloud auth → sync → migration (consent)
 - [ ] `PREMIUM_ENABLED` + sandbox purchases
-- [ ] `AI_QUOTA_ENABLED` + spend ceilings metering review
-- [ ] Music hub → voice coaching → personalities
+- [ ] `AI_QUOTA_ENABLED` + spend ceilings review
+- [ ] Music hub → voice → personalities
 - [ ] `AI_DAILY_PLAN_ENABLED` optional
-- [ ] `APPLE_ASSN_ENABLED=1` after sandbox notification success
+- [ ] `APPLE_ASSN_ENABLED=1` after sandbox ASSN success
 
-## E. Device QA sign-off
+## E. Device QA
 
-- [ ] Complete `docs/BATCH9_DEVICE_QA.md`
-- [ ] Crisis free path verified
-- [ ] Account isolation verified
-- [ ] Music ↔ voice no conflict
+- [ ] Complete `docs/BATCH10_DEVICE_QA.md`
+- [ ] Crisis free path / account isolation / music↔voice
 
 ## F. Legal
 
-- [ ] Counsel review of Privacy Policy + Terms drafts
-- [ ] Publish public URLs; update App Store Connect
-- [ ] Replace in-app draft banners with approved copy
+- [ ] Counsel review drafts — do not publish from this branch alone
 
 ## G. Cost approval
 
-- [ ] Approve or revise recommended Pro limits in `docs/BATCH9_COST_ANALYSIS.md`
-- [ ] Set production `AI_*` / `VOICE_*` ceilings accordingly
-- [ ] Confirm OpenAI org budget + Railway spend alerts
+- [ ] Approve or revise provisional Pro 40/5h + spend ceilings for production
+- [ ] OpenAI + Railway spend alerts
 
 ## H. TestFlight → production
 
-- [ ] Internal TestFlight (staging or production-candidate)
-- [ ] External TestFlight if required
-- [ ] Production EAS profile only after sign-off
-- [ ] App Store submission
-- [ ] Rollback plan rehearsed (`docs/BATCH9_RELEASE_SETUP.md`)
+- [ ] Only after A–G sign-off
 
 ## Explicit non-goals until approved
 
-- Do not merge Batch 9 into `main` without release decision  
-- Do not deploy to production Railway/Firebase from Batch 9 alone  
-- Do not enable production feature flags in the live store binary  
+- No merge to `main`  
+- No production Railway/Firebase deploy  
+- No production feature flags in live store binary  
+- No EAS build / real purchases / paid API calls without approval  

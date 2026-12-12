@@ -18,7 +18,8 @@ const {
   requiresFirebaseIdentity,
 } = require('./firebaseAuth');
 
-const PRO_LIMIT = Number.parseInt(process.env.AI_PRO_MESSAGE_LIMIT || '200', 10) || 200;
+// Batch 10 provisional staging default: 40 / window (not approved production limit).
+const PRO_LIMIT = Number.parseInt(process.env.AI_PRO_MESSAGE_LIMIT || '40', 10) || 40;
 const USE_LEDGER = !['0', 'false', 'no', 'off'].includes(
   String(process.env.AI_USAGE_LEDGER || '1').toLowerCase()
 );

@@ -2,7 +2,7 @@
 
 **Pricing (do not change without approval):** Free $0 · Pro Monthly **$4.99** · Pro Annual **$39.99**.
 
-**Current product allowances (provisional, still configurable):** Free **10** messages / rolling **5** hours · Pro **200** / 5 hours (not unlimited).
+**Current product allowances (Batch 10 provisional staging defaults):** Free **10** messages / rolling **5** hours · Pro **40** / 5 hours (not unlimited; not approved production limits).
 
 No paid API calls were made for this document. Figures are planning estimates.
 

@@ -15,7 +15,7 @@ const {
 
 const router = express.Router();
 
-const PRO_LIMIT = Number.parseInt(process.env.AI_PRO_MESSAGE_LIMIT || '200', 10) || 200;
+const PRO_LIMIT = Number.parseInt(process.env.AI_PRO_MESSAGE_LIMIT || '40', 10) || 40;
 const PRO_VOICE_STT_LIMIT =
   Number.parseInt(process.env.VOICE_PRO_STT_PER_DAY || '80', 10) || 80;
 const FREE_VOICE_STT_LIMIT =
