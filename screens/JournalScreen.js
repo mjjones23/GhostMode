@@ -19,6 +19,8 @@ import {
   formatJournalEntryDateTime,
 } from '../utils/storage';
 import { dismissKeyboard } from '../utils/keyboard';
+import AudioRecommendCard from '../components/AudioRecommendCard';
+import { recommendTracksForCoachIntent } from '../utils/audioRecommendations';
 import KeyboardAwareScrollScreen from '../components/KeyboardAwareScrollScreen';
 import { usePremiumGate } from '../hooks/usePremiumGate';
 import {
@@ -148,6 +150,10 @@ export default function JournalScreen() {
               </Text>
             </Pressable>
           </View>
+
+          <AudioRecommendCard
+            tracks={recommendTracksForCoachIntent('journal focus', { limit: 2 })}
+          />
 
           <Text style={styles.sectionLabel}>Saved entries</Text>
 

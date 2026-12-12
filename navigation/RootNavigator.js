@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -28,7 +28,9 @@ import CrisisLockScreen from '../screens/CrisisLockScreen';
 import SOSModeScreen from '../screens/SOSModeScreen';
 import DailyCheckInScreen from '../screens/DailyCheckInScreen';
 import MusicHubScreen from '../screens/MusicHubScreen';
+import NowPlayingScreen from '../screens/NowPlayingScreen';
 import VoiceCoachScreen from '../screens/VoiceCoachScreen';
+import MusicMiniPlayer from '../components/MusicMiniPlayer';
 
 import { getAppEntryRoute } from '../utils/storage';
 import { usePremium } from '../context/PremiumContext';
@@ -70,70 +72,73 @@ function MainTabs() {
   const tabHeight = Platform.OS === 'ios' ? 56 + insets.bottom : 64;
 
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarStyle: {
-          ...tabBarStyles,
-          height: tabHeight,
-          paddingBottom: Platform.OS === 'ios' ? insets.bottom : 10,
-        },
-        tabBarActiveTintColor: '#c4b5fd',
-        tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.38)',
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          marginTop: 2,
-        },
-        tabBarIcon: ({ focused, color }) => {
-          const icons = {
-            Home: focused ? 'home' : 'home-outline',
-            Journal: focused ? 'book' : 'book-outline',
-            Coach: focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline',
-            Mood: focused ? 'heart' : 'heart-outline',
-            Settings: focused ? 'settings' : 'settings-outline',
-          };
-          return (
-            <TabBarIcon name={icons[route.name]} focused={focused} color={color} />
-          );
-        },
-      })}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeStackScreen}
-        options={{ tabBarLabel: 'Home' }}
-      />
-      <Tab.Screen
-        name="Journal"
-        component={JournalScreen}
-        options={{ tabBarLabel: 'Journal' }}
-      />
-      <Tab.Screen
-        name="Coach"
-        component={AICoachScreen}
-        options={{ tabBarLabel: 'AI Coach' }}
-        listeners={({ navigation }) => ({
-          tabPress: (e) => {
-            // Free period: AI Coach is open to every user.
-            if (PREMIUM_ENABLED && !isPremium) {
-              e.preventDefault();
-              navigation.getParent()?.navigate('Paywall');
-            }
+    <View style={{ flex: 1 }}>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          tabBarStyle: {
+            ...tabBarStyles,
+            height: tabHeight,
+            paddingBottom: Platform.OS === 'ios' ? insets.bottom : 10,
+          },
+          tabBarActiveTintColor: '#c4b5fd',
+          tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.38)',
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: '600',
+            marginTop: 2,
+          },
+          tabBarIcon: ({ focused, color }) => {
+            const icons = {
+              Home: focused ? 'home' : 'home-outline',
+              Journal: focused ? 'book' : 'book-outline',
+              Coach: focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline',
+              Mood: focused ? 'heart' : 'heart-outline',
+              Settings: focused ? 'settings' : 'settings-outline',
+            };
+            return (
+              <TabBarIcon name={icons[route.name]} focused={focused} color={color} />
+            );
           },
         })}
-      />
-      <Tab.Screen
-        name="Mood"
-        component={MoodTrackerScreen}
-        options={{ tabBarLabel: 'Mood' }}
-      />
-      <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{ tabBarLabel: 'Settings' }}
-      />
-    </Tab.Navigator>
+      >
+        <Tab.Screen
+          name="Home"
+          component={HomeStackScreen}
+          options={{ tabBarLabel: 'Home' }}
+        />
+        <Tab.Screen
+          name="Journal"
+          component={JournalScreen}
+          options={{ tabBarLabel: 'Journal' }}
+        />
+        <Tab.Screen
+          name="Coach"
+          component={AICoachScreen}
+          options={{ tabBarLabel: 'AI Coach' }}
+          listeners={({ navigation }) => ({
+            tabPress: (e) => {
+              // Free period: AI Coach is open to every user.
+              if (PREMIUM_ENABLED && !isPremium) {
+                e.preventDefault();
+                navigation.getParent()?.navigate('Paywall');
+              }
+            },
+          })}
+        />
+        <Tab.Screen
+          name="Mood"
+          component={MoodTrackerScreen}
+          options={{ tabBarLabel: 'Mood' }}
+        />
+        <Tab.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{ tabBarLabel: 'Settings' }}
+        />
+      </Tab.Navigator>
+      <MusicMiniPlayer tabBar />
+    </View>
   );
 }
 
@@ -199,6 +204,7 @@ export default function RootNavigator() {
         />
         <Stack.Screen name="Paywall" component={PaywallScreen} options={modalScreenOptions} />
         <Stack.Screen name="MusicHub" component={MusicHubScreen} />
+        <Stack.Screen name="NowPlaying" component={NowPlayingScreen} />
         <Stack.Screen name="VoiceCoach" component={VoiceCoachScreen} />
         <Stack.Screen name="DailyReminder" component={DailyReminderScreen} options={modalScreenOptions} />
         <Stack.Screen

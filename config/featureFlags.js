@@ -17,10 +17,18 @@ export {
 export const AI_DAILY_PLAN_ENABLED = false;
 
 /**
- * Music Hub UI + original ambient playback.
- * Uses project-owned synthetic ambient WAVs only (see assets/audio/ambient).
+ * Music Hub (Batch 6). Default OFF — see config/musicFlags.js.
+ * Runtime gate: isMusicHubEnabled(). Dev override only via
+ * EXPO_PUBLIC_MUSIC_HUB_DEV=1 or globalThis.__GHOSTMODE_MUSIC_HUB_DEV_OVERRIDE__.
  */
-export const MUSIC_PLAYER_ENABLED = true;
+export {
+  MUSIC_HUB_ENABLED,
+  MUSIC_PLAYER_ENABLED,
+  isMusicHubEnabled,
+  getMusicRuntimeFlags,
+  __setMusicFlagOverridesForTests,
+  __clearMusicFlagOverridesForTests,
+} from './musicFlags';
 
 /**
  * Voice Coach UI. Paid STT/TTS providers stay inactive without server keys.

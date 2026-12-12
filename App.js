@@ -6,6 +6,7 @@ import RootNavigator from './navigation/RootNavigator';
 import { AuthProvider } from './context/AuthContext';
 import { StreakProvider } from './context/StreakContext';
 import { PremiumProvider } from './context/PremiumContext';
+import { MusicPlayerProvider } from './context/MusicPlayerContext';
 
 export default function App() {
   return (
@@ -14,10 +15,12 @@ export default function App() {
         <PremiumProvider>
           <ReminderBootstrap />
           <StreakProvider>
-            <DarkBackground>
-              <StatusBar style="light" />
-              <RootNavigator />
-            </DarkBackground>
+            <MusicPlayerProvider>
+              <DarkBackground>
+                <StatusBar style="light" />
+                <RootNavigator />
+              </DarkBackground>
+            </MusicPlayerProvider>
           </StreakProvider>
         </PremiumProvider>
       </AuthProvider>

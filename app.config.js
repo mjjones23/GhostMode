@@ -57,7 +57,8 @@ export default {
           microphonePermission:
             'Ghost Mode uses the microphone for optional Voice AI Coach messages. Recordings are processed only when you choose to send them.',
           recordAudioAndroid: true,
-          enableBackgroundPlayback: false,
+          // Requires a new native/EAS build — not fully available in Expo Go.
+          enableBackgroundPlayback: true,
         },
       ],
       // LATER (RevenueCat + App Store subscriptions):

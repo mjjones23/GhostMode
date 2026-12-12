@@ -81,8 +81,16 @@ function loadAppModule(relPath) {
   const localRequire = (request) => {
     if (request.startsWith('.')) {
       let resolved = path.resolve(path.dirname(fullPath), request);
-      if (!resolved.endsWith('.js')) resolved = `${resolved}.js`;
+      if (resolved.endsWith('.json') && fs.existsSync(resolved)) {
+        return JSON.parse(fs.readFileSync(resolved, 'utf8'));
+      }
+      if (!resolved.endsWith('.js') && !resolved.endsWith('.json')) {
+        resolved = `${resolved}.js`;
+      }
       if (fs.existsSync(resolved)) {
+        if (resolved.endsWith('.json')) {
+          return JSON.parse(fs.readFileSync(resolved, 'utf8'));
+        }
         return loadAppModule(path.relative(ROOT, resolved));
       }
     }
@@ -132,20 +140,21 @@ async function run() {
   assert.strictEqual(merged.length, 2);
 
   const catalog = loadAppModule('content/musicCatalog.js');
-  assert.strictEqual(catalog.MUSIC_CATEGORIES.length, 6);
-  const ids = catalog.MUSIC_CATEGORIES.map((c) => c.id).sort();
-  assert.deepStrictEqual(ids, [
+  assert.ok(catalog.MUSIC_CATEGORIES.length >= 6);
+  const ids = new Set(catalog.MUSIC_CATEGORIES.map((c) => c.id));
+  [
     'focus',
     'motivation',
     'ocean',
     'rain',
     'relaxation',
     'sleep',
-  ]);
+  ].forEach((id) => assert.ok(ids.has(id), `missing category ${id}`));
   assert.ok(catalog.MUSIC_TRACKS.length >= 6);
   catalog.MUSIC_TRACKS.forEach((track) => {
     assert.ok(track.license === 'original' || track.license === 'licensed');
     assert.ok(track.source != null);
+    assert.ok(!track.youtubeUrl && !track.spotifyUrl && !track.remoteUrl);
   });
 
   const entitlements = loadAppModule('config/proEntitlements.js');

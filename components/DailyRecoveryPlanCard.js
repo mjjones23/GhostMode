@@ -19,6 +19,11 @@ import {
   toggleRecoveryPlanActivity,
 } from '../utils/dailyRecoveryPlan';
 import { PLAN_COMPLETE_MESSAGE } from '../content/dailyRecoveryPlan';
+import AudioRecommendCard from './AudioRecommendCard';
+import {
+  recommendTracksForMood,
+  recommendTracksForPlanActivity,
+} from '../utils/audioRecommendations';
 
 function PlanActivityRow({ activity, onToggle, onSkip, onReplace, onOpen }) {
   const { completed, skipped, categoryMeta } = activity;
@@ -184,6 +189,17 @@ export default function DailyRecoveryPlanCard({ refreshKey, onOpenActivity, onPl
 
   const progress = plan?.progress;
   const stage = plan?.stageMeta;
+  const audioSuggestions = (() => {
+    if (!plan) return [];
+    const openActivity = (plan.activities || []).find(
+      (activity) => !activity.completed && !activity.skipped
+    );
+    if (openActivity) {
+      return recommendTracksForPlanActivity(openActivity, { limit: 2 });
+    }
+    if (plan.mood) return recommendTracksForMood(plan.mood, { limit: 2 });
+    return [];
+  })();
 
   return (
     <View style={styles.card}>
@@ -242,6 +258,8 @@ export default function DailyRecoveryPlanCard({ refreshKey, onOpenActivity, onPl
               <Text style={styles.completeText}>{PLAN_COMPLETE_MESSAGE}</Text>
             </View>
           )}
+
+          <AudioRecommendCard tracks={audioSuggestions} compact />
         </>
       ) : (
         <Text style={styles.focus}>

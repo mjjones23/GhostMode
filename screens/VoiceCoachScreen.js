@@ -33,7 +33,10 @@ import {
   requestCoachSpeechAudio,
   transcribeVoiceClip,
 } from '../services/voiceCoachService';
-import { pauseForSafety } from '../services/musicPlayerService';
+import {
+  duckMusicForVoiceCoach,
+  restoreMusicAfterVoiceCoach,
+} from '../services/musicPlayerService';
 
 export default function VoiceCoachScreen() {
   const navigation = useNavigation();
@@ -67,6 +70,7 @@ export default function VoiceCoachScreen() {
     return () => {
       active = false;
       if (maxTimerRef.current) clearTimeout(maxTimerRef.current);
+      restoreMusicAfterVoiceCoach().catch(() => {});
       try {
         ttsPlayerRef.current?.remove?.();
       } catch {
@@ -92,7 +96,8 @@ export default function VoiceCoachScreen() {
     setError(null);
     setTranscript('');
     setReply('');
-    await pauseForSafety();
+    // Avoid competing audio sessions with Music Hub.
+    await duckMusicForVoiceCoach({ mode: 'pause' });
 
     if (!permissionGranted) {
       const permission = await getMicrophonePermission();

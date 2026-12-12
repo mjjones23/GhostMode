@@ -37,6 +37,8 @@ import { useAuth } from '../context/AuthContext';
 import { usePremium } from '../context/PremiumContext';
 import { clientShouldEnforceQuota } from '../utils/aiQuota';
 import AiLimitCard from '../components/AiLimitCard';
+import AudioRecommendCard from '../components/AudioRecommendCard';
+import { recommendTracksForCoachIntent } from '../utils/audioRecommendations';
 
 const INITIAL_MESSAGES = [
   {
@@ -511,6 +513,15 @@ export default function AICoachScreen() {
           lastReplyMode={lastReplyMode}
           errorHint={backendError}
         />
+
+        {messages.length <= INITIAL_MESSAGES.length && !isTyping ? (
+          <View style={{ paddingHorizontal: 16 }}>
+            <AudioRecommendCard
+              tracks={recommendTracksForCoachIntent('calm', { limit: 2 })}
+              compact
+            />
+          </View>
+        ) : null}
 
         {quotaExceeded ? (
           <AiLimitCard

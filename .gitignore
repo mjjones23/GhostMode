@@ -63,3 +63,10 @@ backend/data/
 # local backup archives (never commit)
 GhostMode-Backend-*-Backup.zip
 *.Backup.zip
+
+# Audio build scratch (uncompressed WAV intermediates)
+assets/audio/ambient/_wav_build/
+
+# Audio build scratch (uncompressed WAV intermediates)
+assets/audio/ambient/_wav_build/
+

@@ -56,6 +56,8 @@ export const STORAGE_KEYS = {
   COACH_MEMORIES: '@ghostmode/coach_memories',
   /** Send saved memories with coach requests — default OFF when missing. */
   COACH_MEMORY_ENABLED: '@ghostmode/coach_memory_enabled',
+  /** Music Hub favorites, recent, player prefs (account-scoped). */
+  MUSIC_PREFERENCES: '@ghostmode/music_preferences',
 };
 
 export const GOAL_OPTIONS = [
@@ -121,6 +123,7 @@ export const SCOPED_RECOVERY_KEYS = [
   STORAGE_KEYS.COACH_CONTEXT_SHARE,
   STORAGE_KEYS.COACH_MEMORIES,
   STORAGE_KEYS.COACH_MEMORY_ENABLED,
+  STORAGE_KEYS.MUSIC_PREFERENCES,
 ];
 
 /**
@@ -1204,6 +1207,15 @@ export async function saveCoachContextShareEnabled(enabled) {
     STORAGE_KEYS.COACH_CONTEXT_SHARE,
     enabled ? 'true' : 'false'
   );
+}
+
+/** Music Hub preferences (favorites / recent / volume) — account-scoped. */
+export async function loadMusicPreferences() {
+  return readJson(STORAGE_KEYS.MUSIC_PREFERENCES, null);
+}
+
+export async function saveMusicPreferences(prefs) {
+  await writeJson(STORAGE_KEYS.MUSIC_PREFERENCES, prefs || {});
 }
 
 export async function clearAllAppData() {

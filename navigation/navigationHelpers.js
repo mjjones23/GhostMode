@@ -16,6 +16,7 @@ export const ROOT_SCREENS = new Set([
   'SOSMode',
   'Paywall',
   'MusicHub',
+  'NowPlaying',
   'VoiceCoach',
   'DailyReminder',
   'SafetyDisclaimer',

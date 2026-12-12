@@ -121,6 +121,12 @@ export async function logoutUser() {
   if (isFirebaseConfigured()) {
     await cloudLogout();
   }
+  try {
+    const { teardownMusicPlayer } = require('../services/musicPlayerService');
+    await teardownMusicPlayer();
+  } catch {
+    // Music teardown must never block logout.
+  }
   await isolateCloudBoundDeviceState(null);
   await logoutLocalUser();
   // Keep scoped buckets on disk; unbind so the next account cannot read them.

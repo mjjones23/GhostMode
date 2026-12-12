@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2026-12-12T05:14:10.493Z",
+  "sampleRate": 22050,
+  "tracks": [
+    {
+      "id": "rain-soft-patter",
+      "kind": "loop",
+      "durationSec": 75,
+      "sizeBytes": 607370,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "rain-thunder-rumble",
+      "kind": "loop",
+      "durationSec": 80,
+      "sizeBytes": 648057,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "ocean-gentle-swell",
+      "kind": "loop",
+      "durationSec": 80,
+      "sizeBytes": 648118,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "forest-canopy-hush",
+      "kind": "loop",
+      "durationSec": 75,
+      "sizeBytes": 607242,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "piano-calm-keys",
+      "kind": "music",
+      "durationSec": 200,
+      "sizeBytes": 2409500,
+      "format": "m4a",
+      "bitrate": "96k"
+    },
+    {
+      "id": "meditation-bowl-drift",
+      "kind": "loop",
+      "durationSec": 90,
+      "sizeBytes": 725622,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "sleep-deep-drone",
+      "kind": "loop",
+      "durationSec": 90,
+      "sizeBytes": 547134,
+      "format": "m4a",
+      "bitrate": "48k"
+    },
+    {
+      "id": "sleep-night-tide",
+      "kind": "loop",
+      "durationSec": 85,
+      "sizeBytes": 688184,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "relaxation-soft-pad",
+      "kind": "loop",
+      "durationSec": 80,
+      "sizeBytes": 645632,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "ambient-horizon",
+      "kind": "loop",
+      "durationSec": 85,
+      "sizeBytes": 684243,
+      "format": "m4a",
+      "bitrate": "64k"
+    },
+    {
+      "id": "workout-drive-pulse",
+      "kind": "music",
+      "durationSec": 210,
+      "sizeBytes": 2537163,
+      "format": "m4a",
+      "bitrate": "96k"
+    },
+    {
+      "id": "focus-steady-pulse",
+      "kind": "music",
+      "durationSec": 200,
+      "sizeBytes": 2017682,
+      "format": "m4a",
+      "bitrate": "80k"
+    },
+    {
+      "id": "confidence-rise",
+      "kind": "music",
+      "durationSec": 200,
+      "sizeBytes": 2012723,
+      "format": "m4a",
+      "bitrate": "80k"
+    },
+    {
+      "id": "uplift-bright-pad",
+      "kind": "music",
+      "durationSec": 210,
+      "sizeBytes": 2534661,
+      "format": "m4a",
+      "bitrate": "96k"
+    },
+    {
+      "id": "growth-forward-path",
+      "kind": "music",
+      "durationSec": 200,
+      "sizeBytes": 2016847,
+      "format": "m4a",
+      "bitrate": "80k"
+    },
+    {
+      "id": "motivation-lift",
+      "kind": "music",
+      "durationSec": 210,
+      "sizeBytes": 2204145,
+      "format": "m4a",
+      "bitrate": "96k"
+    },
+    {
+      "id": "affirmation-chime-bed",
+      "kind": "loop",
+      "durationSec": 70,
+      "sizeBytes": 564288,
+      "format": "m4a",
+      "bitrate": "64k"
+    }
+  ]
+}

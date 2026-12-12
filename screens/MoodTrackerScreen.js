@@ -42,6 +42,8 @@ import EmptyState from '../components/EmptyState';
 import ScreenLoader from '../components/ScreenLoader';
 import { dismissKeyboard } from '../utils/keyboard';
 import KeyboardAwareScrollScreen from '../components/KeyboardAwareScrollScreen';
+import AudioRecommendCard from '../components/AudioRecommendCard';
+import { recommendTracksForMood } from '../utils/audioRecommendations';
 
 const MOOD_EMOJI = Object.fromEntries(
   CHECKIN_MOODS.map((mood) => [mood.id, mood.emoji])
@@ -181,6 +183,10 @@ export default function MoodTrackerScreen() {
     [savedMoods]
   );
   const activeTrend = trendRange === 'month' ? monthSummary : weekTrend;
+  const moodAudio = recommendTracksForMood(
+    selectedMood || savedMoods[0]?.mood,
+    { limit: 2 }
+  );
 
   const confirmClearAllMoods = () => {
     Alert.alert(
@@ -386,6 +392,10 @@ export default function MoodTrackerScreen() {
               ) : null}
             </View>
           ) : null}
+        </View>
+
+        <View style={{ width: '100%', maxWidth: 340, marginBottom: 16 }}>
+          <AudioRecommendCard tracks={moodAudio} />
         </View>
 
         <View style={styles.privacyCard}>
