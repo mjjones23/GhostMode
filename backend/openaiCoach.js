@@ -6,6 +6,7 @@ const {
   getPersonalityOverlay,
   sanitizePersonalityId,
 } = require('./coachPersonalities');
+const { spendingConfig } = require('./spendingConfig');
 
 let openaiClient = null;
 
@@ -33,10 +34,12 @@ function sanitizeMessages(messages) {
         typeof message.content === 'string' &&
         message.content.trim()
     )
-    .slice(-12)
+    .slice(-(spendingConfig.maxContextMessages || 12))
     .map((message) => ({
       role: message.role,
-      content: message.content.trim().slice(0, 2000),
+      content: message.content
+        .trim()
+        .slice(0, spendingConfig.maxUserMessageChars || 4000),
     }));
 }
 
@@ -110,10 +113,15 @@ async function generateOpenAIReply(
     personalityId: safePersonalityId,
   });
 
+  const maxTokens = Math.min(
+    spendingConfig.maxResponseTokens || 500,
+    Number.parseInt(process.env.OPENAI_MAX_TOKENS || '500', 10) || 500
+  );
+
   const completion = await openai.chat.completions.create({
     model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     messages: openaiMessages,
-    max_tokens: 180,
+    max_tokens: maxTokens,
     temperature: 0.78,
   });
 

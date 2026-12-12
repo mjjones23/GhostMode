@@ -7,6 +7,10 @@ const { memoriesAllowedForPrompt } = require('../coachMemory');
 const { enforceAiQuota } = require('../quotaGuard');
 const { sanitizePersonalityId } = require('../coachPersonalities');
 const { recordServerVoiceUsage } = require('../voiceUsageStore');
+const {
+  guardChatPayload,
+  trimMessagesForModel,
+} = require('../requestGuards');
 
 const router = express.Router();
 
@@ -83,10 +87,19 @@ router.post('/chat', async (req, res) => {
       return res.status(400).json({ error: 'user message is required' });
     }
 
-    // Crisis always wins — context, memories, and quota do not apply.
+    // Crisis always wins — context, memories, quota, and spend ceilings do not apply.
     if (crisis) {
       console.log('[AI Coach] saved memories: ignored for crisis');
       return res.json(crisisResponse());
+    }
+
+    const guard = guardChatPayload(req);
+    if (!guard.ok) {
+      return res.status(guard.status).json({
+        error: guard.error,
+        message: guard.message,
+        retryAfterMs: guard.retryAfterMs,
+      });
     }
 
     const headerIdempotency =
@@ -101,6 +114,8 @@ router.post('/chat', async (req, res) => {
     if (!quota.allowed) {
       return undefined;
     }
+
+    const trimmedMessages = trimMessagesForModel(messages);
 
     const savedMemories = memoriesAllowedForPrompt(
       userText,
@@ -134,7 +149,7 @@ router.post('/chat', async (req, res) => {
 
       try {
         const reply = await generateOpenAIReply(
-          messages,
+          trimmedMessages,
           userText,
           personalizationContext,
           savedMemories,

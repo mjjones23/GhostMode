@@ -19,6 +19,16 @@ export const GhostSpacing = {
   screenBottom: 32,
   sectionGap: 16,
   maxContentWidth: 340,
+  /** Apple HIG minimum touch target */
+  minTouchTarget: 44,
+};
+
+export const GhostTypography = {
+  hero: { fontSize: 28, fontWeight: '700', lineHeight: 34, color: GhostColors.text },
+  title: { fontSize: 24, fontWeight: '700', lineHeight: 30, color: GhostColors.text },
+  section: { fontSize: 17, fontWeight: '700', lineHeight: 22, color: GhostColors.text },
+  body: { fontSize: 15, fontWeight: '400', lineHeight: 22, color: GhostColors.textMuted },
+  caption: { fontSize: 13, fontWeight: '500', lineHeight: 18, color: GhostColors.textSoft },
 };
 
 export const ghostPressable = Platform.select({

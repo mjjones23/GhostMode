@@ -13,6 +13,10 @@
  */
 
 import { isCloudAuthEnabled } from './cloudFlags';
+import {
+  isStagingBuild,
+  validateFirebaseProjectForEnv,
+} from './stagingGuard';
 
 /**
  * Legacy local-only switch. Prefer isCloudAuthEnabled() + isFirebaseConfigured().
@@ -39,9 +43,14 @@ export function hasFirebaseEnvConfig() {
   );
 }
 
-/** Ready for live Firebase Auth calls (flag + env). */
+/** Ready for live Firebase Auth calls (flag + env + staging isolation). */
 export function isFirebaseConfigured() {
-  return isCloudAuthEnabled() && hasFirebaseEnvConfig();
+  if (!isCloudAuthEnabled() || !hasFirebaseEnvConfig()) return false;
+  if (isStagingBuild()) {
+    const check = validateFirebaseProjectForEnv(firebaseConfig.projectId);
+    return check.ok;
+  }
+  return true;
 }
 
 /** Which auth backend the app should use. */

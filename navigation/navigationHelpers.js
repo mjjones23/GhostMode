@@ -5,6 +5,7 @@ export const ROOT_SCREENS = new Set([
   'Onboarding',
   'Login',
   'SignUp',
+  'ForgotPassword',
   'Setup',
   'MainTabs',
   'Reasons',

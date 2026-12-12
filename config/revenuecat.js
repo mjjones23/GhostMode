@@ -3,7 +3,7 @@
  *
  * ─── LATER: add your real RevenueCat API keys ───
  * 1. Create a project at https://app.revenuecat.com
- * 2. Add an iOS app linked to bundle ID: com.ghostmode.app
+ * 2. Add an iOS app linked to bundle ID: com.mjjones.ghostmode
  * 3. Copy the **Public app-specific API key** (Apple) from:
  *    RevenueCat dashboard → Project → API keys
  * 4. Put it in a root `.env` file (recommended):

@@ -68,6 +68,9 @@ export default {
     ],
     extra: {
       coachApiUrl: process.env.EXPO_PUBLIC_COACH_API_URL || '',
+      appEnv: process.env.EXPO_PUBLIC_APP_ENV || 'unspecified',
+      stagingFirebaseProjectId:
+        process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID || '',
       eas: {
         projectId: '40468da6-38a7-4f72-b9d9-b7419c615631',
       },

@@ -1,9 +1,15 @@
 /**
  * In-app legal copy for Ghost Mode.
  *
- * TODO (before App Store submit): replace with counsel-reviewed Privacy Policy and
- * Terms, host them at a public URL, and add that URL to App Store Connect metadata.
+ * *** DRAFT — REQUIRES COUNSEL REVIEW ***
+ * Do not publish these texts as final privacy/terms until reviewed by qualified
+ * counsel. Host reviewed documents at a public URL and update App Store Connect.
+ * This copy reflects intended product behavior; it does not invent guarantees
+ * beyond what the current implementation supports.
  */
+
+const DRAFT_BANNER =
+  'DRAFT FOR REVIEW ONLY — Not final legal advice. Do not treat this as a published privacy policy or terms of use until counsel has reviewed and approved it.';
 
 export const LEGAL_DOCUMENTS = {
   safety: {
@@ -23,7 +29,7 @@ export const LEGAL_DOCUMENTS = {
       {
         title: 'When to reach out for help',
         body:
-          'If you are in crisis, thinking about harming yourself or someone else, or need immediate support, please contact local emergency services (such as 911 in the U.S.) or a crisis hotline in your country. You deserve real-time help from trained professionals.',
+          'If you are in crisis, thinking about harming yourself or someone else, or need immediate support, please contact local emergency services (such as 911 in the U.S.) or a crisis hotline in your country (for example, call or text 988 in the U.S. or Canada). You deserve real-time help from trained professionals.',
       },
       {
         title: 'AI Coach limits',
@@ -36,51 +42,61 @@ export const LEGAL_DOCUMENTS = {
   },
   privacy: {
     id: 'privacy',
-    badge: 'Privacy',
-    title: 'Privacy Policy',
+    badge: 'Privacy · DRAFT',
+    title: 'Privacy Policy (Draft)',
     subtitle:
-      'We believe your healing journey is personal. This policy explains how Ghost Mode handles your information.',
-    highlight: null,
+      'We believe your healing journey is personal. This draft explains how Ghost Mode is designed to handle your information.',
+    highlight: DRAFT_BANNER,
     sections: [
       {
         title: 'What we collect',
         body:
-          'Ghost Mode stores journal entries, mood logs, streak data, reminder preferences, AI Coach conversations, saved coach memories, and account details on your device. Account details include your name, email address, and password credentials. Saved memories are short preferences you choose to keep. If cloud sync or other online account services are added later, this policy will describe what stays on the device, what is stored online, and how long it is kept.',
+          'Depending on which features you use, Ghost Mode may process journal entries, mood logs, streak and achievement data, reminder preferences, AI Coach conversation text, optional saved coach memories, optional recovery context (streak day, today’s mood, recovery goal), account details (such as name and email), subscription entitlement status from Apple/RevenueCat, and — if you use Voice Coach — microphone audio you choose to record for a turn. We do not collect payment card numbers in the app; Apple processes payments.',
       },
       {
-        title: 'How your data is used',
+        title: 'AI-generated coaching',
         body:
-          'Your information powers features like streak tracking, progress insights, daily reminders, and the AI Coach. We do not sell your personal journal content. Journal entries stay on your device and are not sent with AI Coach requests.',
+          'When you send an ordinary AI Coach message, recent conversation text may be sent to the Ghost Mode backend. If OpenAI is configured on the server, the backend asks OpenAI for a reply. The app does not embed OpenAI API keys. Coach replies are AI-generated and may be inaccurate. Crisis-detected messages are answered with on-device safety copy and are not sent for coaching completion.',
       },
       {
-        title: 'AI Coach conversations',
+        title: 'Microphone and voice processing',
         body:
-          'AI Coach messages are saved on this device. For an ordinary message, that message and recent messages from the conversation are sent to the Ghost Mode backend. When OpenAI is available, the backend asks OpenAI for a reply. If OpenAI cannot be reached, the app shows a built-in reply instead. If the app recognizes a crisis message, it answers on this device and does not send that message, saved memories, or recovery context. A message the app does not recognize as a crisis message is sent in the ordinary way. The coach is a self-help tool. It is not therapy, medical advice, or crisis support.',
+          'Voice Coach requests microphone permission only when you start a voice session. Audio you record for a turn may be uploaded to the Ghost Mode backend for speech-to-text and, when configured, speech synthesis. Audio is processed to provide the feature you requested. Do not assume recordings are retained indefinitely on the server; the current design meters usage and processes audio for the active request. Device OS permission settings control access to the microphone.',
       },
       {
-        title: 'Saved memories',
+        title: 'Cloud synchronization',
         body:
-          'Saved memories are stored only on your device. Sharing them with the AI Coach is optional and turned off by default. When you turn sharing on, the memories you saved are included with an ordinary coach message sent to the Ghost Mode backend, which includes them when it asks OpenAI for a reply. They are not included with a crisis message. You can view and delete saved memories in Settings. Clearing the chat removes the conversation and does not delete saved memories. Deleting all local data from Settings removes saved memories together with the other data stored on this device.',
+          'Cloud authentication and synchronization are optional and controlled by feature flags. When enabled and you sign in with a cloud account, selected account-scoped recovery data may sync through Firebase according to the project’s security rules. Until cloud features are enabled for your build, data primarily remains on-device (AsyncStorage). Silent migration of legacy data without consent is not performed.',
       },
       {
-        title: 'Recovery context',
+        title: 'Journaling and emotional wellness data',
         body:
-          'Sharing recovery context is separate from saved memories. It is optional and turned off by default. When you turn it on, Ghost Mode may send only your no-contact streak day, today’s mood, and recovery goal with an ordinary coach message. It does not send your journal, email, or password. Recovery context is not sent with a crisis message.',
+          'Journal entries and mood history are treated as sensitive personal wellness information. Journal text is not included in AI Coach requests. Previously saved journals and mood history remain readable in the app without a paid subscription. You can delete entries in the app; device backups outside Ghost Mode are outside our control.',
       },
       {
-        title: 'How long information is kept',
+        title: 'Consent-based AI memory',
         body:
-          'Journal entries, moods, streaks, reminders, AI Coach conversations, saved memories, and account details stay on your device until you delete them in the app. Deleting them removes the copy Ghost Mode stores. Ghost Mode cannot promise that a device backup no longer contains that information. The Ghost Mode backend does not keep coach conversations, saved memories, or recovery context in a database. This version does not write coach message text into its application logs. Logs saved before that change, including logs from an earlier server version, may still contain coach messages. This policy cannot say how long the hosting provider keeps those older logs. When the backend asks OpenAI for a reply, OpenAI processes that request. Deleting data in the app does not remove that request from OpenAI, and this policy does not control how long OpenAI keeps it.',
+          'Saved memories are short preferences you choose to keep. Sharing them with the AI Coach is optional and off by default. Memory consent is independent of subscription status. When sharing is on, sanitized memories may be included with ordinary coach requests (not crisis). You can view and delete memories in Settings.',
       },
       {
-        title: 'Your choices',
+        title: 'Subscriptions, billing, and cancellation',
         body:
-          'In Settings, you can delete one saved memory, delete all saved memories, or delete all local data. Delete account removes the on-device account, journal, moods, streak, reminders, AI Coach conversation, saved memories, and the other Ghost Mode data stored on this device. Clearing the chat removes the conversation on this device and does not delete saved memories. You can delete the journal entries shown in the journal. Logging out does not delete saved data.',
+          'Optional Ghost Mode Pro subscriptions are billed by Apple through the App Store. Ghost Mode does not store your card details. Manage or cancel in your Apple ID subscriptions settings. Server-side App Store / RevenueCat notifications may update entitlement status. Refunds follow Apple’s policies.',
       },
       {
-        title: 'Purchases',
+        title: 'Data retention and account deletion',
         body:
-          'Ghost Mode may offer optional premium subscriptions through Apple’s App Store. Payment information is processed by Apple. We do not receive or store your payment card information. This version makes the app’s features available without a purchase.',
+          'On-device data remains until you delete it or delete your account/local data in Settings. Delete account removes Ghost Mode data stored by the app on that device for that account. Logging out does not by itself wipe local data. Deleting in-app data does not erase copies already processed by third-party providers (for example OpenAI request processing) or device/iCloud backups.',
+      },
+      {
+        title: 'AI limitations and emergency resources',
+        body:
+          'Ghost Mode is not therapy, medical advice, or crisis support. Crisis resources (including 988 guidance in supported regions) remain available without payment or AI quota. If you may be unsafe, contact emergency services immediately.',
+      },
+      {
+        title: 'Third-party service providers',
+        body:
+          'Depending on configuration, Ghost Mode may use: Apple (App Store, StoreKit, notifications), RevenueCat (subscription status), Firebase (authentication/sync when enabled), Railway or similar hosting for the backend, OpenAI (text and optional voice models when keys are configured on the server), and Expo/EAS for builds. Each provider processes data under its own terms and policies.',
       },
       {
         title: 'Children’s privacy',
@@ -90,18 +106,19 @@ export const LEGAL_DOCUMENTS = {
       {
         title: 'Contact',
         body:
-          'If you have questions about this policy, contact Mealcolist Jones at mealcolistjones@yahoo.com.',
+          'If you have questions about this draft policy, contact Mealcolist Jones at mealcolistjones@yahoo.com.',
       },
     ],
-    footer: 'Thank you for trusting Ghost Mode with your healing space.',
+    footer:
+      'DRAFT — Thank you for trusting Ghost Mode with your healing space. Final policy pending counsel review.',
   },
   terms: {
     id: 'terms',
-    badge: 'Terms',
-    title: 'Terms of Service',
+    badge: 'Terms · DRAFT',
+    title: 'Terms of Use (Draft)',
     subtitle:
-      'These terms describe how Ghost Mode is meant to be used and what you can expect from the app.',
-    highlight: null,
+      'These draft terms describe how Ghost Mode is meant to be used and what you can expect from the app.',
+    highlight: DRAFT_BANNER,
     sections: [
       {
         title: 'Using Ghost Mode',
@@ -109,20 +126,38 @@ export const LEGAL_DOCUMENTS = {
           'Ghost Mode is provided for personal, non-commercial use to support no-contact and emotional healing. You agree to use the app responsibly and not rely on it for medical, legal, or crisis decisions.',
       },
       {
-        title: 'Subscriptions',
+        title: 'AI-generated content',
         body:
-          'All Ghost Mode AI features are currently free. If paid subscriptions return later, billing, renewals, refunds, and cancellation will follow Apple’s terms and the Ghost Mode subscription terms shown at purchase.',
+          'AI Coach and Voice Coach outputs are generated by software and may be incomplete or incorrect. They are not professional advice. You remain responsible for how you use the content.',
       },
       {
-        title: 'Limitations',
+        title: 'Subscriptions',
         body:
-          'Ghost Mode is provided on an “as is” basis. To the extent permitted by law, we are not liable for indirect or consequential damages arising from your use of the app. These terms may be updated as the product evolves.',
+          'Proposed Ghost Mode Pro pricing is $4.99 per month or $39.99 per year, subject to App Store localized pricing. Subscriptions auto-renew unless cancelled at least 24 hours before the end of the current period through Apple. Feature availability depends on server entitlements and feature flags. Free recovery tools (journaling, mood tracking, streaks, crisis resources, and saved history) are intended to remain available without a subscription.',
+      },
+      {
+        title: 'Acceptable use and usage limits',
+        body:
+          'To protect service quality and operating costs, Ghost Mode may enforce AI message, voice, and spending limits. Attempting to bypass limits (including by spoofing account identity) is not allowed. Limits may change; unlimited AI usage is not promised.',
+      },
+      {
+        title: 'Limitations of liability',
+        body:
+          'Ghost Mode is provided on an “as is” basis. To the extent permitted by law, we are not liable for indirect or consequential damages arising from your use of the app. These draft terms may be updated as the product evolves.',
+      },
+      {
+        title: 'Emergency and crisis',
+        body:
+          'If you are in danger or in crisis, contact local emergency services or a crisis hotline. Ghost Mode’s crisis messages are informational safety redirects, not emergency services.',
       },
     ],
-    footer: 'We’re building Ghost Mode with care for your healing journey.',
+    footer:
+      'DRAFT — We’re building Ghost Mode with care for your healing journey. Final terms pending counsel review.',
   },
 };
 
 export function getLegalDocument(documentId) {
   return LEGAL_DOCUMENTS[documentId] ?? null;
 }
+
+export const LEGAL_DOCUMENTS_ARE_DRAFTS = true;

@@ -36,6 +36,8 @@ const {
   OPENAI_TTS_VOICES,
   DEFAULT_TTS_VOICE,
 } = require('../openaiVoice');
+const { guardAudioUpload } = require('../requestGuards');
+const { enforceAiQuota } = require('../quotaGuard');
 
 const router = express.Router();
 
@@ -332,7 +334,30 @@ router.post('/voice/transcribe', (req, res) => {
         return res.status(400).json({ error: 'audio_empty' });
       }
 
+      const audioGuard = guardAudioUpload(req, req.file);
+      if (!audioGuard.ok) {
+        return res.status(audioGuard.status).json({
+          error: audioGuard.error,
+          message: audioGuard.message,
+          retryAfterMs: audioGuard.retryAfterMs,
+        });
+      }
+
+      // Optional ledger reservation when client/server quota enforcement is on.
+      const enforceQuota = req.body?.enforceQuota === true;
+      let reservation = null;
+      if (enforceQuota) {
+        reservation = await enforceAiQuota(req, res, {
+          accountId,
+          skip: false,
+          kind: 'stt',
+          idempotencyKey: req.body?.idempotencyKey || req.get('X-Idempotency-Key'),
+        });
+        if (!reservation.allowed) return undefined;
+      }
+
       if (!isVoiceAiConfigured()) {
+        if (reservation?.release) await reservation.release();
         return res.status(503).json({
           error: 'stt_not_configured',
           message:
@@ -342,29 +367,36 @@ router.post('/voice/transcribe', (req, res) => {
       }
 
       if (auth.session.abortRequested) {
+        if (reservation?.release) await reservation.release();
         return res.status(499).json({ error: 'aborted' });
       }
 
-      const result = await transcribeAudioFile(tempPath, { language: 'en' });
-      // Meter only after successful provider call.
-      await recordServerVoiceUsage(accountId, 'stt', {
-        channel: 'voice',
-        bytes,
-        mode: result.model,
-      });
-      await recordServerVoiceUsage(accountId, 'turn', { channel: 'voice' });
+      try {
+        const result = await transcribeAudioFile(tempPath, { language: 'en' });
+        // Meter only after successful provider call.
+        await recordServerVoiceUsage(accountId, 'stt', {
+          channel: 'voice',
+          bytes,
+          mode: result.model,
+        });
+        await recordServerVoiceUsage(accountId, 'turn', { channel: 'voice' });
+        if (reservation?.commit) await reservation.commit();
 
-      const transcript = result.text;
-      const crisis = detectCrisis(transcript);
+        const transcript = result.text;
+        const crisis = detectCrisis(transcript);
 
-      return res.json({
-        ok: true,
-        transcript,
-        crisis,
-        provider: result.provider,
-        model: result.model,
-        // Never echo raw accountId from client body.
-      });
+        return res.json({
+          ok: true,
+          transcript,
+          crisis,
+          provider: result.provider,
+          model: result.model,
+        });
+      } catch (sttError) {
+        // Provider was attempted — keep spend reservation if present.
+        if (reservation?.commit) await reservation.commit();
+        throw sttError;
+      }
     } catch (error) {
       const code = error?.code || error?.status;
       if (code === 'not_configured') {

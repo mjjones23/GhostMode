@@ -321,7 +321,7 @@ export default function VoiceCoachScreen() {
           </Text>
           <Pressable
             style={styles.secondaryButton}
-            onPress={() => navigateToAppScreen(navigation, 'AICoach')}
+            onPress={() => navigateToAppScreen(navigation, 'Coach')}
             accessibilityRole="button"
             accessibilityLabel="Open text AI Coach"
           >
@@ -465,7 +465,7 @@ export default function VoiceCoachScreen() {
             </Pressable>
             <Pressable
               style={styles.secondaryButton}
-              onPress={() => navigateToAppScreen(navigation, 'AICoach')}
+              onPress={() => navigateToAppScreen(navigation, 'Coach')}
               accessibilityRole="button"
               accessibilityLabel="Switch to text coaching"
             >
@@ -552,7 +552,7 @@ export default function VoiceCoachScreen() {
 
             <Pressable
               style={styles.secondaryButton}
-              onPress={() => navigateToAppScreen(navigation, 'AICoach')}
+              onPress={() => navigateToAppScreen(navigation, 'Coach')}
               accessibilityRole="button"
               accessibilityLabel="Switch to text coaching"
             >

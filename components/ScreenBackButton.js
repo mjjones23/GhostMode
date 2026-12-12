@@ -25,7 +25,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     marginBottom: 16,
-    paddingVertical: 4,
+    minHeight: 44,
+    minWidth: 44,
+    paddingVertical: 8,
+    paddingRight: 12,
     ...ghostPressable,
   },
   backText: {

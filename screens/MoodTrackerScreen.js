@@ -23,12 +23,6 @@ import {
   getMoodDisplayLabel,
   normalizeMoodId,
 } from '../content/dailyCheckInContent';
-import { usePremiumGate } from '../hooks/usePremiumGate';
-import {
-  limitHistoryForFree,
-  getHiddenHistoryCount,
-  FREE_HISTORY_LIMIT,
-} from '../utils/premium';
 import {
   buildMoodTrend,
   buildMonthlyMoodSummary,
@@ -37,7 +31,6 @@ import {
   sanitizeMoodNote,
   sanitizeMoodTrigger,
 } from '../utils/moodTrends';
-import PremiumUpsellBanner from '../components/PremiumUpsellBanner';
 import EmptyState from '../components/EmptyState';
 import ScreenLoader from '../components/ScreenLoader';
 import { dismissKeyboard } from '../utils/keyboard';
@@ -96,7 +89,6 @@ function TrendBars({ trend }) {
 }
 
 export default function MoodTrackerScreen() {
-  const { isPremium, openPaywall } = usePremiumGate();
   const [selectedMood, setSelectedMood] = useState(null);
   const [intensity, setIntensity] = useState(3);
   const [trigger, setTrigger] = useState(null);
@@ -175,8 +167,7 @@ export default function MoodTrackerScreen() {
   };
 
   const hasMoods = savedMoods.length > 0;
-  const visibleMoods = limitHistoryForFree(savedMoods, isPremium);
-  const hiddenMoodCount = getHiddenHistoryCount(savedMoods, isPremium);
+  const visibleMoods = savedMoods;
   const weekTrend = useMemo(() => buildMoodTrend(savedMoods, 7), [savedMoods]);
   const monthSummary = useMemo(
     () => buildMonthlyMoodSummary(savedMoods),
@@ -420,21 +411,6 @@ export default function MoodTrackerScreen() {
         </View>
 
         <Text style={styles.sectionLabel}>Mood history</Text>
-
-        {!isPremium && hiddenMoodCount > 0 && (
-          <PremiumUpsellBanner
-            title={`${hiddenMoodCount} older mood ${
-              hiddenMoodCount === 1 ? 'log' : 'logs'
-            } hidden on Free plan`}
-            onPress={openPaywall}
-          />
-        )}
-
-        {!isPremium && hasMoods && (
-          <Text style={styles.freePlanHint}>
-            Free plan shows your latest {FREE_HISTORY_LIMIT} mood logs.
-          </Text>
-        )}
 
         {loading ? (
           <ScreenLoader message="Loading moods..." inline />
@@ -837,14 +813,6 @@ const styles = StyleSheet.create({
     color: '#fca5a5',
     fontSize: 13,
     fontWeight: '700',
-  },
-  freePlanHint: {
-    width: '100%',
-    maxWidth: 340,
-    color: 'rgba(255, 255, 255, 0.4)',
-    fontSize: 12,
-    marginBottom: 12,
-    textAlign: 'center',
   },
   historyCard: {
     width: '100%',

@@ -22,18 +22,10 @@ import { dismissKeyboard } from '../utils/keyboard';
 import AudioRecommendCard from '../components/AudioRecommendCard';
 import { recommendTracksForCoachIntent } from '../utils/audioRecommendations';
 import KeyboardAwareScrollScreen from '../components/KeyboardAwareScrollScreen';
-import { usePremiumGate } from '../hooks/usePremiumGate';
-import {
-  limitHistoryForFree,
-  getHiddenHistoryCount,
-  FREE_HISTORY_LIMIT,
-} from '../utils/premium';
-import PremiumUpsellBanner from '../components/PremiumUpsellBanner';
 import EmptyState from '../components/EmptyState';
 import ScreenLoader from '../components/ScreenLoader';
 
 export default function JournalScreen() {
-  const { isPremium, openPaywall } = usePremiumGate();
   const [draft, setDraft] = useState('');
   const [savedEntries, setSavedEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -105,8 +97,6 @@ export default function JournalScreen() {
   };
 
   const hasEntries = savedEntries.length > 0;
-  const visibleEntries = limitHistoryForFree(savedEntries, isPremium);
-  const hiddenEntryCount = getHiddenHistoryCount(savedEntries, isPremium);
 
   return (
     <GhostSafeArea style={styles.safe} tabBar>
@@ -157,25 +147,10 @@ export default function JournalScreen() {
 
           <Text style={styles.sectionLabel}>Saved entries</Text>
 
-          {!isPremium && hiddenEntryCount > 0 && (
-            <PremiumUpsellBanner
-              title={`${hiddenEntryCount} older ${
-                hiddenEntryCount === 1 ? 'entry' : 'entries'
-              } hidden on Free plan`}
-              onPress={openPaywall}
-            />
-          )}
-
-          {!isPremium && hasEntries && (
-            <Text style={styles.freePlanHint}>
-              Free plan shows your latest {FREE_HISTORY_LIMIT} entries.
-            </Text>
-          )}
-
           {loading ? (
             <ScreenLoader message="Loading journal..." inline />
           ) : hasEntries ? (
-            visibleEntries.map((entry) => (
+            savedEntries.map((entry) => (
               <View key={entry.id} style={styles.entryCard}>
                 <View style={styles.entryHeader}>
                   <Text style={styles.entryDate}>
@@ -327,14 +302,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: 'uppercase',
     marginBottom: 12,
-  },
-  freePlanHint: {
-    width: '100%',
-    maxWidth: 340,
-    color: 'rgba(255, 255, 255, 0.4)',
-    fontSize: 12,
-    marginBottom: 12,
-    textAlign: 'center',
   },
   loader: { marginVertical: 20 },
   entryCard: {
