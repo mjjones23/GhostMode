@@ -129,6 +129,19 @@ async function run() {
       setDoc(doc(owner, 'shared', 'public'), { open: true })
     );
 
+    // 6) Server usage-ledger collections are client-deny (Admin SDK only)
+    for (const collection of [
+      'ai_usage_ledger',
+      'ai_usage_idempotency',
+      'ai_usage_global',
+      'ai_usage_global_months',
+    ]) {
+      await assertFails(getDoc(doc(owner, collection, 'acct-1')));
+      await assertFails(
+        setDoc(doc(owner, collection, 'acct-1'), { units: 1 })
+      );
+    }
+
     console.log('test-firestore-rules: ok');
   } finally {
     await testEnv.cleanup();

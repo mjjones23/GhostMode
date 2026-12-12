@@ -59,19 +59,22 @@ Staging account ceilings (code defaults + recommended Railway env):
 | Account monthly | **300** | $6.00 |
 | Voice STT / day | **30** | — |
 | Voice TTS / day | **30** | — |
-| Global daily (fleet) | **5 000** | $100 |
-| Global monthly (fleet) | **100 000** | $2 000 |
+| Global daily (fleet) | **100** | **$2** |
+| Global monthly (fleet) | **1 000** | **$20** |
 
 ```
 AI_ACCOUNT_DAILY_SPEND_UNITS=40
 AI_ACCOUNT_MONTHLY_SPEND_UNITS=300
-AI_GLOBAL_DAILY_CEILING=5000
-AI_GLOBAL_MONTHLY_CEILING=100000
+AI_GLOBAL_DAILY_CEILING=100
+AI_GLOBAL_MONTHLY_CEILING=1000
 VOICE_MAX_STT_PER_DAY=30
 VOICE_MAX_TTS_PER_DAY=30
 ```
 
-**Worst-case Pro window alone:** 40 × (24/5) = **192** messages/day theoretical — the **account daily unit cap (40)** is the real cost brake, not the rolling window alone.
+**Conservative fleet budget:** 100 × $0.02 = **$2/day**; 1 000 × $0.02 = **$20/month**.  
+Keep `OPENAI_API_KEY` **unset** on staging until paid API access is explicitly approved.
+
+**Worst-case Pro window alone:** 40 × (24/5) = **192** messages/day theoretical — the **account daily unit cap (40)** and **global daily 100** are the real cost brakes, not the rolling window alone.
 
 ## Security preserved
 

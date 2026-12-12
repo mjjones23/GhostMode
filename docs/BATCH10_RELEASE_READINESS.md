@@ -22,7 +22,7 @@
 | Expo SDK | **58** |
 | React Native | **0.88.1** |
 | Node engines | `>=22.13.0` |
-| `react-native-purchases` | ^12.2 + app plugin |
+| `react-native-purchases` | ^12.2 autolinked (no Expo config plugin) |
 | `expo-audio` background playback | Configured; needs EAS build |
 | Firebase JS | 12.19.0 |
 | Backend Apple library | `@apple/app-store-server-library` |
@@ -46,8 +46,8 @@ All remain **OFF**: `PREMIUM_ENABLED`, `AI_QUOTA_ENABLED`, cloud auth/sync/migra
 
 | Service | Code ready | External missing |
 |---|---|---|
-| Firebase Auth + Firestore staging | Yes | Staging project + web config + Admin JSON |
-| Railway staging | Yes (`backend/`) | New service + env vars |
+| Firebase Auth + Firestore staging | Yes | Use approved `ghost-mode-ai-dev` + web config + Admin JSON (not committed) |
+| Railway staging | Yes (`backend/`) | Isolated env `ghostmode-staging` + env vars (not yet provisioned) |
 | OpenAI staging | Yes | Budgeted key on Railway only |
 | RevenueCat | Yes | Products, offerings, public SDK key, webhook secret |
 | Apple IAP + ASSN V2 | Yes | Products, agreements, ASSN URL, App Apple ID |

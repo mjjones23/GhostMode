@@ -42,6 +42,12 @@ async function run() {
   assert.strictEqual(spendingConfig.accountDailyUnits, 5);
   assert.strictEqual(RECOMMENDED_LIMITS.pricingUsd.monthly, 4.99);
   assert.strictEqual(RECOMMENDED_LIMITS.pricingUsd.annual, 39.99);
+  assert.strictEqual(RECOMMENDED_LIMITS.freeMessagesPerWindow, 10);
+  assert.strictEqual(RECOMMENDED_LIMITS.proMessagesPerWindow, 40);
+  assert.strictEqual(RECOMMENDED_LIMITS.globalDailyUnitsStaging, 100);
+  assert.strictEqual(RECOMMENDED_LIMITS.globalMonthlyUnitsStaging, 1000);
+  assert.strictEqual(RECOMMENDED_LIMITS.estimatedUsdPerDayStaging, 2);
+  assert.strictEqual(RECOMMENDED_LIMITS.estimatedUsdPerMonthStaging, 20);
 
   // Rolling window still works under spend ceilings
   const a1 = await reserveUsage({

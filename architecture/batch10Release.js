@@ -11,22 +11,28 @@ export const PROVISIONAL_STAGING = {
   proAi: { limit: 40, windowHours: 5 },
   accountDailyUnits: 40,
   accountMonthlyUnits: 300,
-  globalDailyUnits: 5000,
-  globalMonthlyUnits: 100000,
+  globalDailyUnits: 100,
+  globalMonthlyUnits: 1000,
+  estimatedUsdPerDay: 2,
+  estimatedUsdPerMonth: 20,
   voiceSttPerDay: 30,
   voiceTtsPerDay: 30,
   usdPerSpendUnit: 0.02,
+  paidApiAccessEnabled: false,
   approvedForProduction: false,
 };
 
 export const SPEND_UNIT_EXPLAINER =
   '1 spend unit ≈ one text coach reply ≈ $0.02 estimated OpenAI cost. Voice turns default to 2 units. Windows limit burst rate; account daily/monthly units limit cost.';
 
+/** Exclusive Firebase project approved for v2.0 development + staging. */
+export const APPROVED_STAGING_FIREBASE_PROJECT_ID = 'ghost-mode-ai-dev';
+
 export const FIRST_MANUAL_STEP = {
-  id: 'firebase_staging_project',
-  title: 'Create or designate a Firebase staging project',
+  id: 'railway_staging_environment',
+  title: 'Provision Railway environment ghostmode-staging (empty, not a prod duplicate)',
   why:
-    'Railway Admin JSON, EAS web config, and staging identity verification all depend on a non-production Firebase project before any deploy or build.',
+    'Firebase ghost-mode-ai-dev is designated. Next: isolated Railway staging URL + Admin JSON + EAS staging secrets before any deploy or EAS build.',
 };
 
 export const AUTOMATABLE = [
@@ -52,10 +58,12 @@ export function getBatch10Status() {
     firstManualStep: FIRST_MANUAL_STEP,
     automatable: AUTOMATABLE,
     manualOnly: MANUAL_ONLY,
+    approvedStagingFirebaseProjectId: APPROVED_STAGING_FIREBASE_PROJECT_ID,
     docs: [
       'docs/BATCH10_CHECKLIST.md',
       'docs/BATCH10_RELEASE_READINESS.md',
       'docs/BATCH10_STAGING_ENV.md',
+      'docs/BATCH10_STAGING_PROVISIONING.md',
       'docs/BATCH10_DEVICE_QA.md',
       'docs/BATCH9_RELEASE_SETUP.md',
     ],

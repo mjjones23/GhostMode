@@ -1,14 +1,21 @@
 /**
- * Staging environment isolation (Batch 9).
+ * Staging environment isolation (Batch 9–10).
  *
  * When EXPO_PUBLIC_APP_ENV=staging, refuse production Railway hosts and
  * unexpected Firebase projects. Missing staging config fails safe (no API).
  * Production / unmarked builds keep existing behavior.
+ *
+ * Approved staging Firebase (exclusive): ghost-mode-ai-dev
  */
+
+/** Sole Firebase project approved for v2.0 development + staging. */
+export const APPROVED_STAGING_FIREBASE_PROJECT_ID = 'ghost-mode-ai-dev';
 
 const PRODUCTION_API_HOST_MARKERS = [
   'ghostmode-backend-production',
   'ghostmode-backend-production.up.railway.app',
+  // Future production-looking hostnames should stay blocked in staging.
+  'ghostmode-backend.up.railway.app',
 ];
 
 function readAppEnv() {
@@ -73,6 +80,7 @@ export function validateCoachApiUrlForEnv(rawUrl) {
 
 /**
  * Validate Firebase project for staging builds.
+ * Staging must use ghost-mode-ai-dev exclusively; allowlist env must match.
  */
 export function validateFirebaseProjectForEnv(projectId) {
   const env = getAppEnv();
@@ -91,6 +99,13 @@ export function validateFirebaseProjectForEnv(projectId) {
       reason: 'staging_firebase_project_unconfigured',
     };
   }
+  if (allowed !== APPROVED_STAGING_FIREBASE_PROJECT_ID) {
+    return {
+      ok: false,
+      projectId: '',
+      reason: 'staging_firebase_allowlist_not_approved',
+    };
+  }
   if (!id) {
     return {
       ok: false,
@@ -98,17 +113,12 @@ export function validateFirebaseProjectForEnv(projectId) {
       reason: 'staging_firebase_project_missing',
     };
   }
-  if (id !== allowed) {
+  if (id !== allowed || id !== APPROVED_STAGING_FIREBASE_PROJECT_ID) {
     return {
       ok: false,
       projectId: '',
       reason: 'staging_firebase_project_mismatch',
     };
-  }
-  // Explicitly block common production-looking ids if mis-set as allowed.
-  if (/production|prod$/i.test(id) && allowed === id) {
-    // Still allow if operator intentionally named staging that way — only
-    // mismatch against EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID matters.
   }
   return { ok: true, projectId: id };
 }

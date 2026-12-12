@@ -61,10 +61,11 @@ export default {
           enableBackgroundPlayback: true,
         },
       ],
-      // RevenueCat / StoreKit (Batch 8). Package installed; plugin active for
-      // native builds. Purchases stay inactive until PREMIUM_ENABLED + keys +
-      // USE_DEMO_PURCHASES=false. Expo Go cannot complete real purchases.
-      'react-native-purchases',
+      // RevenueCat: react-native-purchases is an autolinked native module.
+      // It does NOT ship an Expo config plugin (no app.plugin.js). Listing it
+      // under plugins breaks `expo config` / EAS with "Unexpected token typeof".
+      // Keep the npm dependency; do not add it here. Purchases stay inactive
+      // until PREMIUM_ENABLED + keys + USE_DEMO_PURCHASES=false.
     ],
     extra: {
       coachApiUrl: process.env.EXPO_PUBLIC_COACH_API_URL || '',

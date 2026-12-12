@@ -15,7 +15,7 @@ Related: [BATCH8_APP_STORE_SETUP.md](./BATCH8_APP_STORE_SETUP.md), [BATCH9_DEVIC
 |---|---|---|
 | Git | `main` / live TestFlight store track | `cursor/v2.0-batch9-integration` |
 | Railway | Existing production service | New Railway **service** or env group `ghostmode-staging` |
-| Firebase | Live project used by App Store build | Separate Firebase project `ghost-mode-ai-staging` (or dedicated staging app) |
+| Firebase | Live App Store build must not use staging Admin/web config | Exclusive staging/dev project `ghost-mode-ai-dev` (approved for v2.0 staging only) |
 | OpenAI | Production key (if any) | Separate key with hard monthly budget |
 | RevenueCat | Production app / offerings | Sandbox + separate RC project or sandbox apps |
 | EAS | `production` profile | `staging` / `development` profiles only |
@@ -99,8 +99,8 @@ USAGE_ALLOW_FILE_LEDGER=0
 AI_FREE_MESSAGE_LIMIT=10
 AI_PRO_MESSAGE_LIMIT=40
 AI_FREE_WINDOW_MS=18000000
-AI_GLOBAL_DAILY_CEILING=5000
-AI_GLOBAL_MONTHLY_CEILING=100000
+AI_GLOBAL_DAILY_CEILING=100
+AI_GLOBAL_MONTHLY_CEILING=1000
 AI_ACCOUNT_DAILY_SPEND_UNITS=40
 AI_ACCOUNT_MONTHLY_SPEND_UNITS=300
 AI_MAX_CONTEXT_MESSAGES=12
@@ -201,7 +201,7 @@ Required for StoreKit, mic background audio, RevenueCat native module:
 
 - Native EAS / dev client (not Expo Go)
 - Microphone permission string already in `app.config.js`
-- `react-native-purchases` plugin already listed
+- `react-native-purchases` installed as an autolinked dependency (do **not** list it under Expo `plugins`)
 
 ---
 

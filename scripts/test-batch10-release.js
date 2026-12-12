@@ -100,11 +100,25 @@ async function run() {
   assert.strictEqual(status.batch, 10);
   assert.strictEqual(status.baseCommit, '13e47d72');
   assert.strictEqual(status.provisionalStaging.proAi.limit, 40);
+  assert.strictEqual(status.provisionalStaging.freeAi.limit, 10);
+  assert.strictEqual(status.provisionalStaging.globalDailyUnits, 100);
+  assert.strictEqual(status.provisionalStaging.globalMonthlyUnits, 1000);
+  assert.strictEqual(status.provisionalStaging.estimatedUsdPerDay, 2);
+  assert.strictEqual(status.provisionalStaging.estimatedUsdPerMonth, 20);
+  assert.strictEqual(status.provisionalStaging.paidApiAccessEnabled, false);
   assert.strictEqual(status.provisionalStaging.approvedForProduction, false);
   assert.ok(status.spendUnitExplainer.includes('$0.02'));
-  assert.strictEqual(status.firstManualStep.id, 'firebase_staging_project');
+  assert.strictEqual(
+    status.firstManualStep.id,
+    'railway_staging_environment'
+  );
+  assert.strictEqual(
+    status.approvedStagingFirebaseProjectId,
+    'ghost-mode-ai-dev'
+  );
 
   process.env.EXPO_PUBLIC_APP_ENV = 'staging';
+  process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID = 'ghost-mode-ai-dev';
   clearModuleCache();
   const staging = loadAppModule('config/stagingGuard.js');
   assert.strictEqual(
@@ -113,7 +127,16 @@ async function run() {
     ).ok,
     false
   );
+  assert.strictEqual(
+    staging.validateFirebaseProjectForEnv('ghost-mode-ai-dev').ok,
+    true
+  );
+  assert.strictEqual(
+    staging.APPROVED_STAGING_FIREBASE_PROJECT_ID,
+    'ghost-mode-ai-dev'
+  );
   delete process.env.EXPO_PUBLIC_APP_ENV;
+  delete process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID;
   clearModuleCache();
 
   const eas = JSON.parse(fs.readFileSync(path.join(ROOT, 'eas.json'), 'utf8'));
@@ -128,10 +151,22 @@ async function run() {
     'docs/BATCH10_CHECKLIST.md',
     'docs/BATCH10_RELEASE_READINESS.md',
     'docs/BATCH10_STAGING_ENV.md',
+    'docs/BATCH10_STAGING_PROVISIONING.md',
     'docs/BATCH10_DEVICE_QA.md',
   ]) {
     assert.ok(fs.existsSync(path.join(ROOT, doc)), doc);
   }
+
+  // Expo config must resolve (RevenueCat is autolinked, not a config plugin).
+  const appConfig = loadAppModule('app.config.js');
+  const expo = appConfig.default?.expo || appConfig.expo;
+  assert.ok(
+    !(expo.plugins || []).some(
+      (p) => p === 'react-native-purchases' || p?.[0] === 'react-native-purchases'
+    )
+  );
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.ok(pkg.dependencies['react-native-purchases']);
 
   // .env must not be tracked
   const trackedEnv = spawnSync('git', ['ls-files', '.env', 'backend/.env'], {

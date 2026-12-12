@@ -10,13 +10,13 @@ See `docs/BATCH10_STAGING_ENV.md`.
 
 ## A. Staging foundation
 
-- [ ] **STOP HERE FIRST:** Create/designate Firebase staging project (manual — see stop instructions)
-- [ ] Enable Email/Password Auth on that project
-- [ ] Deploy/verify Firestore rules for staging
-- [ ] Download Admin service account JSON (Railway secret only)
-- [ ] Provision staging Railway service (separate from production)
+- [x] Designate Firebase staging/dev project: **`ghost-mode-ai-dev`** (approved exclusive)
+- [x] Email/Password Auth enabled (verified via CLI; 0 users)
+- [ ] Deploy/verify Firestore rules to `ghost-mode-ai-dev` (rules updated in repo; deploy is manual)
+- [ ] Download Admin service account JSON (Railway staging secret only — never git)
+- [ ] Provision Railway env **`ghostmode-staging`** (see `docs/BATCH10_STAGING_PROVISIONING.md` — approval required)
 - [ ] Set Railway env from `docs/BATCH9_RELEASE_SETUP.md` + `docs/BATCH10_STAGING_ENV.md`
-- [ ] Set `AI_PRO_MESSAGE_LIMIT=40` and staging spend ceilings
+- [ ] Set `AI_PRO_MESSAGE_LIMIT=40` and staging spend ceilings (`AI_GLOBAL_DAILY_CEILING=100`, `AI_GLOBAL_MONTHLY_CEILING=1000`; leave `OPENAI_API_KEY` unset until paid API approved)
 - [ ] `USAGE_STORE=firestore` + `REQUIRE_FIREBASE_IDENTITY=1`
 - [ ] Create budgeted OpenAI **staging** key (hard monthly cap + alerts)
 - [ ] Confirm production Railway/Firebase untouched

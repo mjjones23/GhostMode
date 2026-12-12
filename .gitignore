@@ -41,8 +41,15 @@ pubsub-debug.log
 # local env files
 .env
 .env*.local
+.env.staging
 server/.env
 backend/.env
+
+# Firebase / Google service account JSON (never commit)
+**/serviceAccount*.json
+**/firebase-adminsdk*.json
+**/google-services-private*.json
+*-firebase-adminsdk-*.json
 
 # durable local quota store (mount Railway volume in production)
 backend/data/

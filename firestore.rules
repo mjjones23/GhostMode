@@ -43,6 +43,21 @@ service cloud.firestore {
       }
     }
 
+    // Server Admin SDK usage ledger (Batch 8–10). Clients must never read/write.
+    // Admin SDK bypasses rules; these matches document intent for staging/prod.
+    match /ai_usage_ledger/{docId} {
+      allow read, write: if false;
+    }
+    match /ai_usage_idempotency/{docId} {
+      allow read, write: if false;
+    }
+    match /ai_usage_global/{docId} {
+      allow read, write: if false;
+    }
+    match /ai_usage_global_months/{docId} {
+      allow read, write: if false;
+    }
+
     // Deny everything else
     match /{document=**} {
       allow read, write: if false;

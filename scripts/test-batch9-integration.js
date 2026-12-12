@@ -235,12 +235,33 @@ async function run() {
     stagingGuard2.validateFirebaseProjectForEnv('prod-project').ok,
     false
   );
+  // Unapproved allowlist must fail even if project matches allowlist.
   process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID = 'ghost-mode-ai-staging';
   clearModuleCache();
   const stagingGuard3 = loadAppModule('config/stagingGuard.js');
   assert.strictEqual(
     stagingGuard3.validateFirebaseProjectForEnv('ghost-mode-ai-staging').ok,
+    false
+  );
+  assert.strictEqual(
+    stagingGuard3.validateFirebaseProjectForEnv('ghost-mode-ai-staging').reason,
+    'staging_firebase_allowlist_not_approved'
+  );
+  // Approved exclusive staging project.
+  process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID = 'ghost-mode-ai-dev';
+  clearModuleCache();
+  const stagingGuard4 = loadAppModule('config/stagingGuard.js');
+  assert.strictEqual(
+    stagingGuard4.APPROVED_STAGING_FIREBASE_PROJECT_ID,
+    'ghost-mode-ai-dev'
+  );
+  assert.strictEqual(
+    stagingGuard4.validateFirebaseProjectForEnv('ghost-mode-ai-dev').ok,
     true
+  );
+  assert.strictEqual(
+    stagingGuard4.validateFirebaseProjectForEnv('other-project').ok,
+    false
   );
   delete process.env.EXPO_PUBLIC_APP_ENV;
   delete process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID;
@@ -261,10 +282,12 @@ async function run() {
   const appConfig = loadAppModule('app.config.js');
   const expo = appConfig.default?.expo || appConfig.expo;
   assert.strictEqual(expo.ios.bundleIdentifier, 'com.mjjones.ghostmode');
+  // react-native-purchases has no Expo config plugin — must NOT be listed.
   assert.ok(
-    (expo.plugins || []).some(
+    !(expo.plugins || []).some(
       (p) => p === 'react-native-purchases' || p?.[0] === 'react-native-purchases'
-    )
+    ),
+    'react-native-purchases must not be an Expo config plugin entry'
   );
   const eas = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'eas.json'), 'utf8')
