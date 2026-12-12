@@ -3,7 +3,7 @@
  * Writes are blocked while CLOUD_SYNC_ENABLED / CLOUD_MIGRATION_ENABLED are false.
  */
 
-import { CLOUD_SYNC_ENABLED } from '../config/cloudFlags';
+import { isCloudSyncEnabled } from '../config/cloudFlags';
 import {
   buildLocalCloudPayload,
   dryRunLocalToCloudMigration,
@@ -34,7 +34,7 @@ export async function previewAccountSync(accountId) {
 }
 
 export async function syncAccountData(accountId) {
-  if (!CLOUD_SYNC_ENABLED) {
+  if (!isCloudSyncEnabled()) {
     return {
       ok: false,
       skipped: true,
@@ -45,6 +45,8 @@ export async function syncAccountData(accountId) {
   return migrateLocalDataToCloud({
     accountId,
     uploader: postAccountSnapshot,
+    consent: true,
+    signedInUid: accountId,
   });
 }
 
@@ -56,5 +58,5 @@ export async function exportLocalAccountBundle() {
 }
 
 export function isCloudSyncActive() {
-  return CLOUD_SYNC_ENABLED;
+  return isCloudSyncEnabled();
 }

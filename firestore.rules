@@ -8,7 +8,10 @@ rules_version = '2';
 // - Owner-only access under users/{uid}
 // - Deny unauthenticated and cross-account access
 // - Block credential fields on writes
+// - Nested data docs (journal, moods, plans, memories, settings,
+//   reasons, achievements, weeklyReport) inherit owner rules
 // - Keep CLOUD_* feature flags false until Auth + rules are verified
+// - Do not weaken these rules for client convenience
 
 service cloud.firestore {
   match /databases/{database}/documents {

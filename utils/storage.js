@@ -998,6 +998,13 @@ export async function loadCoachMemories() {
   return sanitizeStoredMemories(data);
 }
 
+/** Bulk replace coach memories (used by cloud restore). Never stores credentials. */
+export async function saveCoachMemories(memories) {
+  const sanitized = sanitizeStoredMemories(Array.isArray(memories) ? memories : []);
+  await writeJson(STORAGE_KEYS.COACH_MEMORIES, sanitized);
+  return sanitized;
+}
+
 export async function addCoachMemory(rawText) {
   const reason = rejectionReasonForMemoryText(rawText);
   if (reason) return { ok: false, message: reason };
@@ -1096,5 +1103,10 @@ export async function saveCoachContextShareEnabled(enabled) {
 }
 
 export async function clearAllAppData() {
-  await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
+  await AsyncStorage.multiRemove([
+    ...Object.values(STORAGE_KEYS),
+    // Cloud-bound helpers (not in STORAGE_KEYS) — prevent cross-account residue.
+    '@ghostmode/offline_sync_queue',
+    '@ghostmode/cloud_migration_backup',
+  ]);
 }

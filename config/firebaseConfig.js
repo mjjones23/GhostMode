@@ -1,5 +1,5 @@
 /**
- * Firebase setup for Ghost Mode Authentication (Batch 3).
+ * Firebase setup for Ghost Mode Authentication (Batch 3–4).
  *
  * Cloud auth stays OFF until CLOUD_AUTH_ENABLED is true AND env config is filled.
  * Firebase web API keys are public identifiers — still keep them in Git-ignored `.env`.
@@ -12,13 +12,13 @@
  *    until Console Auth + Firestore rules are verified
  */
 
-import { CLOUD_AUTH_ENABLED } from './cloudFlags';
+import { isCloudAuthEnabled } from './cloudFlags';
 
 /**
- * Legacy local-only switch. Prefer CLOUD_AUTH_ENABLED + isFirebaseConfigured().
+ * Legacy local-only switch. Prefer isCloudAuthEnabled() + isFirebaseConfigured().
  * When true, forces local AsyncStorage auth regardless of Firebase env.
  */
-export const USE_LOCAL_AUTH = !CLOUD_AUTH_ENABLED;
+export const USE_LOCAL_AUTH = !isCloudAuthEnabled();
 
 /** Firebase project settings — loaded from EXPO_PUBLIC_* env (never hardcode secrets). */
 export const firebaseConfig = {
@@ -41,7 +41,7 @@ export function hasFirebaseEnvConfig() {
 
 /** Ready for live Firebase Auth calls (flag + env). */
 export function isFirebaseConfigured() {
-  return CLOUD_AUTH_ENABLED && hasFirebaseEnvConfig();
+  return isCloudAuthEnabled() && hasFirebaseEnvConfig();
 }
 
 /** Which auth backend the app should use. */

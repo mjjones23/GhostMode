@@ -99,6 +99,13 @@ export default function LoginScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.linkWrap, pressed && styles.buttonPressed]}
+            onPress={() => navigation.navigate('ForgotPassword')}
+          >
+            <Text style={styles.linkText}>Forgot password?</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [styles.linkWrap, pressed && styles.buttonPressed]}
             onPress={() => navigation.navigate('SignUp')}
           >
             <Text style={styles.linkText}>

@@ -10,8 +10,8 @@ import {
   isFirebaseConfigured,
 } from '../config/firebaseConfig';
 import {
-  CLOUD_AUTH_ENABLED,
-  CLOUD_SYNC_ENABLED,
+  isCloudAuthEnabled,
+  isCloudSyncEnabled,
 } from '../config/cloudFlags';
 
 let firebaseApp = null;
@@ -22,10 +22,10 @@ let initError = null;
 export function getFirebaseBootstrapStatus() {
   return {
     envConfigured: hasFirebaseEnvConfig(),
-    authFlag: CLOUD_AUTH_ENABLED,
-    syncFlag: CLOUD_SYNC_ENABLED,
+    authFlag: isCloudAuthEnabled(),
+    syncFlag: isCloudSyncEnabled(),
     authReady: isFirebaseConfigured(),
-    syncReady: CLOUD_SYNC_ENABLED && hasFirebaseEnvConfig(),
+    syncReady: isCloudSyncEnabled() && hasFirebaseEnvConfig(),
     appInitialized: Boolean(firebaseApp),
     authInitialized: Boolean(firebaseAuth),
     firestoreInitialized: Boolean(firestoreDb),
@@ -109,7 +109,7 @@ export function ensureFirebaseAuth() {
  * Firestore accessor. Blocked while CLOUD_SYNC_ENABLED is false.
  */
 export function ensureFirestore() {
-  if (!CLOUD_SYNC_ENABLED) {
+  if (!isCloudSyncEnabled()) {
     return { ok: false, reason: 'cloud_sync_inactive' };
   }
   if (!hasFirebaseEnvConfig()) {

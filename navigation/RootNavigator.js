@@ -23,6 +23,7 @@ import LegalDocumentScreen from '../screens/LegalDocumentScreen';
 import SafetyDisclaimerScreen from '../screens/SafetyDisclaimerScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignUpScreen from '../screens/SignUpScreen';
+import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
 import CrisisLockScreen from '../screens/CrisisLockScreen';
 import SOSModeScreen from '../screens/SOSModeScreen';
 import DailyCheckInScreen from '../screens/DailyCheckInScreen';
@@ -164,6 +165,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Onboarding" component={OnboardingWrapper} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="SignUp" component={SignUpScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="Setup" component={SetupScreen} />
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="Reasons" component={ReasonsScreen} />

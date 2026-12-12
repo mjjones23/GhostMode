@@ -94,6 +94,16 @@ async function run() {
         note: 'steady',
       })
     );
+    await assertSucceeds(
+      setDoc(doc(owner, 'users', OWNER_UID, 'data', 'achievements'), {
+        state: { unlocked: ['day-1'] },
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(owner, 'users', OWNER_UID, 'data', 'reasons'), {
+        items: [{ id: 'r1', text: 'for me' }],
+      })
+    );
 
     // 4) Owner cannot write credential fields
     await assertFails(

@@ -76,7 +76,8 @@ export default function SettingsScreen() {
   const { isPremium, developerPremium, setDeveloperPremium, refreshPremium } =
     usePremium();
   const { openPaywall } = usePremiumGate();
-  const { user, logout, refreshAuth } = useAuth();
+  const { user, logout, refreshAuth, authStatus, requestEmailVerification, authBusy } =
+    useAuth();
   const [startDateIso, setStartDateIso] = useState(null);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [notificationTime, setNotificationTime] = useState('9:00 PM');
@@ -374,9 +375,38 @@ export default function SettingsScreen() {
           <View style={styles.divider} />
           <SettingsRow
             label="Cloud auth"
-            value="Local (Firebase ready, inactive)"
+            value={
+              authStatus?.cloud?.ready
+                ? user?.emailVerified
+                  ? 'Cloud (verified)'
+                  : 'Cloud (verify email)'
+                : authStatus?.mode === 'firebase'
+                  ? 'Cloud'
+                  : 'Local (cloud inactive)'
+            }
             showChevron={false}
           />
+          {authStatus?.cloud?.ready && user?.provider === 'firebase' && !user?.emailVerified ? (
+            <>
+              <View style={styles.divider} />
+              <SettingsRow
+                label="Email verification"
+                value={authBusy ? 'Sending…' : 'Resend link'}
+                onPress={async () => {
+                  const result = await requestEmailVerification();
+                  Alert.alert(
+                    result.ok ? 'Verification email' : 'Could not send',
+                    result.alreadyVerified
+                      ? 'Your email is already verified.'
+                      : result.ok
+                        ? 'Check your inbox for a verification link.'
+                        : result.message || 'Please try again later.'
+                  );
+                  await refreshAuth();
+                }}
+              />
+            </>
+          ) : null}
         </View>
 
         <Text style={styles.sectionTitle}>Wellness</Text>
