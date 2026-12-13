@@ -13,7 +13,9 @@
       "channel": "staging",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_USE_DEMO_PURCHASES": "true"
+        "EXPO_PUBLIC_USE_DEMO_PURCHASES": "true",
+        "EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID": "ghost-mode-ai-dev",
+        "EXPO_PUBLIC_COACH_API_URL": "https://ghostmode-backend-staging-ghostmode-staging.up.railway.app"
       }
     },
     "preview": {

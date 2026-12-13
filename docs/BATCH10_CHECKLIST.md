@@ -20,16 +20,18 @@ See `docs/BATCH10_STAGING_ENV.md`.
 - [x] Set staging Railway vars (ceilings 100/1000; Free 10 / Pro 40; `OPENAI_API_KEY` unset)
 - [x] Connect Git `mjjones23/GhostMode` @ `cursor/v2.0-batch10-release` (branch pinned; auto-deploy blocked)
 - [x] Deploy staging + HTTPS domain (Online @ Batch 10 commit)
-- [ ] Fix `FIREBASE_SERVICE_ACCOUNT_JSON`: value is present but **incomplete** (`firebaseAdminReady: false`) — paste **full** Admin JSON one-line for `ghost-mode-ai-dev`, then redeploy
-- [ ] Re-validate Auth/Firestore with Admin ready + a real staging ID token
+- [x] Full `FIREBASE_SERVICE_ACCOUNT_JSON` for `ghost-mode-ai-dev` applied
+- [x] Fix `firebase-admin@14` modular init + Node 22 image (`26213da`) — `firebaseAdminReady: true`
+- [x] Validate health / fail-closed auth / invalid+malformed tokens / Auth verify path / Firestore read
+- [ ] Happy-path authenticated quota/entitlements with a **real** staging ID token (create test user)
 - [ ] Create budgeted OpenAI **staging** key (hard monthly cap + alerts)
-- [ ] Confirm production Railway/Firebase untouched
+- [x] Confirm production Railway online/unchanged (staging env isolated; prod health still openai)
 
 ## B. EAS staging build (after A)
 
-- [ ] EAS secret `EXPO_PUBLIC_COACH_API_URL` = staging HTTPS only
-- [ ] EAS secrets `EXPO_PUBLIC_FIREBASE_*` + `EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID`
-- [ ] `eas build --platform ios --profile staging` (**approval required**)
+- [x] Prepare `eas.json` staging profile (`EXPO_PUBLIC_APP_ENV`, demo purchases, staging API URL, Firebase project id)
+- [ ] EAS Environment Variables for `EXPO_PUBLIC_FIREBASE_*` web config (API key / app id / sender id)
+- [ ] `eas build --platform ios --profile staging` (**approval required** — not started)
 - [ ] Verify `EXPO_PUBLIC_APP_ENV=staging` and production host blocked
 - [ ] Install on physical iPhone (not live App Store binary)
 
