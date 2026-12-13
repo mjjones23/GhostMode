@@ -10,7 +10,6 @@
     },
     "staging": {
       "distribution": "internal",
-      "channel": "staging",
       "environment": "preview",
       "ios": {
         "simulator": false,

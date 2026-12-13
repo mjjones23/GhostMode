@@ -23,6 +23,7 @@ export default {
       infoPlist: {
         UIStatusBarStyle: 'UIStatusBarStyleLightContent',
         UIViewControllerBasedStatusBarAppearance: false,
+        ITSAppUsesNonExemptEncryption: false,
         ...(IS_STAGING
           ? { CFBundleDisplayName: 'Ghost Mode Staging' }
           : {}),
