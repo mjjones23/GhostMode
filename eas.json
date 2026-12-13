@@ -12,8 +12,7 @@
       "distribution": "internal",
       "environment": "preview",
       "ios": {
-        "simulator": false,
-        "resourceClass": "m-medium"
+        "simulator": false
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
