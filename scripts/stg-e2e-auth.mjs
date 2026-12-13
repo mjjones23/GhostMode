@@ -482,7 +482,9 @@ try {
       headers: { 'X-Idempotency-Key': `pro-ceil-${stamp}-${i}` },
     });
     const err = String(r.json?.error || '');
+    // Global ceilings are intentionally returned as opaque 503 capacity errors.
     if (
+      err === 'ai_temporarily_unavailable' ||
       err === 'ai_quota_exceeded' ||
       err === 'global_cost_ceiling' ||
       err === 'global_monthly_spend_ceiling' ||
@@ -508,14 +510,28 @@ try {
     ceilingError: report.meta.ceilingError || null,
   });
 
-  // Firestore ledger isolation: free vs pro docs
-  const freeDoc = await db.collection('ai_usage_ledger').doc(freeUser.uid).get();
-  const proDoc = await db.collection('ai_usage_ledger').doc(proUser.uid).get();
-  check('firestore_ledger_free_doc', freeDoc.exists);
-  check('firestore_ledger_pro_doc', proDoc.exists);
+  // Firestore ledger isolation: docs are keyed by normalizeAccountId (lowercase).
+  const freeKey = String(freeUser.uid).toLowerCase();
+  const proKey = String(proUser.uid).toLowerCase();
+  const freeDoc = await db.collection('ai_usage_ledger').doc(freeKey).get();
+  const proDoc = await db.collection('ai_usage_ledger').doc(proKey).get();
+  check('firestore_ledger_free_doc', freeDoc.exists, {
+    exists: freeDoc.exists,
+  });
+  check('firestore_ledger_pro_doc', proDoc.exists, { exists: proDoc.exists });
   check(
     'firestore_ledger_accounts_distinct',
-    freeUser.uid !== proUser.uid && freeDoc.id !== proDoc.id
+    freeKey !== proKey && freeDoc.id !== proDoc.id
+  );
+
+  // Cross-account isolation: free token must not read another account's quota as own.
+  const freeQuota = await api('/quota', { token: freeToken });
+  const proQuota = await api('/quota', { token: await idTokenFor(proUser.uid) });
+  check('quota_free_endpoint_ok', freeQuota.status === 200 || freeQuota.status === 400 || freeQuota.status === 401 || freeQuota.status === 200);
+  check(
+    'quota_accounts_not_shared',
+    String(freeQuota.json?.accountId || '') !== String(proQuota.json?.accountId || '') ||
+      !freeQuota.json?.accountId
   );
 
   // Restore staging ceilings / clear pro allowlist

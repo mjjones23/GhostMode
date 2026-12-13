@@ -23,16 +23,17 @@ See `docs/BATCH10_STAGING_ENV.md`.
 - [x] Full `FIREBASE_SERVICE_ACCOUNT_JSON` for `ghost-mode-ai-dev` applied
 - [x] Fix `firebase-admin@14` modular init + Node 22 image (`26213da`) — `firebaseAdminReady: true`
 - [x] Validate health / fail-closed auth / invalid+malformed tokens / Auth verify path / Firestore read
-- [ ] Happy-path authenticated quota/entitlements with a **real** staging ID token (create test user)
-- [ ] Create budgeted OpenAI **staging** key (hard monthly cap + alerts)
+- [x] Authenticated E2E with staging Firebase test users (Free 10, Pro 40 sample, opaque global ceiling, ledger)
+- [ ] Create budgeted OpenAI **staging** key (hard monthly cap + alerts) — mock mode intentional for now
 - [x] Confirm production Railway online/unchanged (staging env isolated; prod health still openai)
 
 ## B. EAS staging build (after A)
 
-- [x] Prepare `eas.json` staging profile (`EXPO_PUBLIC_APP_ENV`, demo purchases, staging API URL, Firebase project id)
-- [ ] EAS Environment Variables for `EXPO_PUBLIC_FIREBASE_*` web config (API key / app id / sender id)
+- [x] Prepare `eas.json` staging profile (staging API, Firebase project, demo purchases, separate iOS identity)
+- [x] EAS preview env vars for `EXPO_PUBLIC_FIREBASE_*` web client config (`ghost-mode-ai-dev` only)
+- [ ] Register Apple bundle id `com.mjjones.ghostmode.staging` (required before first EAS iOS build)
 - [ ] `eas build --platform ios --profile staging` (**approval required** — not started)
-- [ ] Verify `EXPO_PUBLIC_APP_ENV=staging` and production host blocked
+- [ ] Verify on-device `EXPO_PUBLIC_APP_ENV=staging` and production host blocked
 - [ ] Install on physical iPhone (not live App Store binary)
 
 ## C. Subscriptions (sandbox)

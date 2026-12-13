@@ -33,10 +33,29 @@ export function __clearCloudFlagOverridesForTests() {
   testOverrides = null;
 }
 
+function isStagingBuildEnv() {
+  return (
+    String(process.env.EXPO_PUBLIC_APP_ENV || '')
+      .trim()
+      .toLowerCase() === 'staging'
+  );
+}
+
+function stagingEnvEnabled(name) {
+  if (!isStagingBuildEnv()) return false;
+  return ['1', 'true', 'yes', 'on'].includes(
+    String(process.env[name] || '')
+      .trim()
+      .toLowerCase()
+  );
+}
+
 export function isCloudAuthEnabled() {
   if (testOverrides && typeof testOverrides.CLOUD_AUTH_ENABLED === 'boolean') {
     return testOverrides.CLOUD_AUTH_ENABLED;
   }
+  // Staging-only opt-in for iPhone QA — production constant stays false.
+  if (stagingEnvEnabled('EXPO_PUBLIC_CLOUD_AUTH_ENABLED')) return true;
   return CLOUD_AUTH_ENABLED;
 }
 

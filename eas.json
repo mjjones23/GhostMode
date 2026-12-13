@@ -19,6 +19,8 @@
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
         "EXPO_PUBLIC_USE_DEMO_PURCHASES": "true",
+        "EXPO_PUBLIC_CLOUD_AUTH_ENABLED": "true",
+        "EXPO_PUBLIC_AI_QUOTA_ENABLED": "true",
         "EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID": "ghost-mode-ai-dev",
         "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "ghost-mode-ai-dev",
         "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "ghost-mode-ai-dev.firebaseapp.com",

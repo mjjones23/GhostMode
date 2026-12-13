@@ -74,6 +74,19 @@ export function isAiQuotaEnabled() {
     return testOverrides.AI_QUOTA_ENABLED;
   }
   if (AI_QUOTA_ENABLED) return true;
+  // Staging builds may enable client quota opt-in without flipping production.
+  if (
+    String(process.env.EXPO_PUBLIC_APP_ENV || '')
+      .trim()
+      .toLowerCase() === 'staging' &&
+    ['1', 'true', 'yes', 'on'].includes(
+      String(process.env.EXPO_PUBLIC_AI_QUOTA_ENABLED || '')
+        .trim()
+        .toLowerCase()
+    )
+  ) {
+    return true;
+  }
   if (
     allowDevOverride() &&
     readDevOverride(
