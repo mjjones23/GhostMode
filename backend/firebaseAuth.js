@@ -14,16 +14,41 @@ function envBool(name, fallback) {
   return ['1', 'true', 'yes', 'on'].includes(String(raw).toLowerCase());
 }
 
+const APPROVED_STAGING_FIREBASE_PROJECT_ID = 'ghost-mode-ai-dev';
+
 function loadServiceAccount() {
   const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
-  if (raw) {
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
+  if (!raw) return { ok: false, error: 'firebase_service_account_missing' };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'firebase_service_account_invalid_json' };
   }
-  return null;
+  if (!parsed || typeof parsed !== 'object') {
+    return { ok: false, error: 'firebase_service_account_invalid_json' };
+  }
+  if (parsed.type !== 'service_account') {
+    return { ok: false, error: 'firebase_service_account_invalid_type' };
+  }
+  if (
+    typeof parsed.private_key !== 'string' ||
+    parsed.private_key.length < 100 ||
+    !parsed.private_key.includes('BEGIN')
+  ) {
+    return { ok: false, error: 'firebase_service_account_incomplete' };
+  }
+  if (typeof parsed.client_email !== 'string' || !parsed.client_email) {
+    return { ok: false, error: 'firebase_service_account_incomplete' };
+  }
+  if (typeof parsed.project_id !== 'string' || !parsed.project_id) {
+    return { ok: false, error: 'firebase_service_account_missing_project' };
+  }
+  // Staging/dev exclusive project for Batch 10. Reject other projects.
+  if (parsed.project_id !== APPROVED_STAGING_FIREBASE_PROJECT_ID) {
+    return { ok: false, error: 'firebase_service_account_unapproved_project' };
+  }
+  return { ok: true, serviceAccount: parsed, projectId: parsed.project_id };
 }
 
 function getAdmin() {
@@ -33,29 +58,30 @@ function getAdmin() {
   try {
     // eslint-disable-next-line global-require
     const admin = require('firebase-admin');
-    if (admin.apps.length) {
+    if (admin.apps && admin.apps.length) {
       adminApp = admin.app();
       return { ok: true, admin };
     }
 
-    const serviceAccount = loadServiceAccount();
-    if (serviceAccount) {
+    const loaded = loadServiceAccount();
+    if (loaded.ok) {
       admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
+        credential: admin.credential.cert(loaded.serviceAccount),
       });
     } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
       admin.initializeApp({
         credential: admin.credential.applicationDefault(),
       });
     } else {
-      initError = 'firebase_admin_not_configured';
+      initError = loaded.error || 'firebase_admin_not_configured';
       return { ok: false, error: initError };
     }
 
     adminApp = admin.app();
     return { ok: true, admin };
   } catch (error) {
-    initError = error?.message || 'firebase_admin_init_failed';
+    // Never surface raw stack/key material to API clients.
+    initError = 'firebase_admin_init_failed';
     return { ok: false, error: initError };
   }
 }
@@ -65,6 +91,17 @@ function isFirebaseAuthConfigured() {
     String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim() ||
       process.env.GOOGLE_APPLICATION_CREDENTIALS
   );
+}
+
+/** True only when Admin SDK initializes successfully with an approved SA. */
+function isFirebaseAdminReady() {
+  return getAdmin().ok === true;
+}
+
+function getConfiguredFirebaseProjectId() {
+  const loaded = loadServiceAccount();
+  if (loaded.ok) return loaded.projectId;
+  return null;
 }
 
 /**
@@ -103,7 +140,13 @@ async function verifyIdTokenFromRequest(req) {
 
   const loaded = getAdmin();
   if (!loaded.ok) {
-    return { ok: false, status: 503, error: loaded.error };
+    return {
+      ok: false,
+      status: 503,
+      error: 'firebase_auth_unavailable',
+      message:
+        'Firebase Admin could not initialize. Confirm FIREBASE_SERVICE_ACCOUNT_JSON is the full service-account JSON for ghost-mode-ai-dev.',
+    };
   }
 
   try {
@@ -186,9 +229,12 @@ function __resetFirebaseAuthForTests() {
 
 module.exports = {
   isFirebaseAuthConfigured,
+  isFirebaseAdminReady,
+  getConfiguredFirebaseProjectId,
   requiresFirebaseIdentity,
   verifyIdTokenFromRequest,
   resolveVerifiedAccount,
   getAdmin,
+  APPROVED_STAGING_FIREBASE_PROJECT_ID,
   __resetFirebaseAuthForTests,
 };

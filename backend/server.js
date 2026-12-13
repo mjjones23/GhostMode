@@ -45,9 +45,28 @@ app.get('/health', (_req, res) => {
       String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim() ||
         process.env.GOOGLE_APPLICATION_CREDENTIALS
     ),
+    firebaseAdminReady: (() => {
+      try {
+        return require('./firebaseAuth').isFirebaseAdminReady();
+      } catch {
+        return false;
+      }
+    })(),
+    firebaseProjectId: (() => {
+      try {
+        return require('./firebaseAuth').getConfiguredFirebaseProjectId();
+      } catch {
+        return null;
+      }
+    })(),
     aiUsageLedger: !['0', 'false', 'no', 'off'].includes(
       String(process.env.AI_USAGE_LEDGER || '1').toLowerCase()
     ),
+    globalDailySpendUnits:
+      Number.parseInt(process.env.AI_GLOBAL_DAILY_CEILING || '100', 10) || 100,
+    globalMonthlySpendUnits:
+      Number.parseInt(process.env.AI_GLOBAL_MONTHLY_CEILING || '1000', 10) ||
+      1000,
     cloudSyncEnabled: ['1', 'true', 'yes', 'on'].includes(
       String(process.env.CLOUD_SYNC_ENABLED || '').toLowerCase()
     ),
