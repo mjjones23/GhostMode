@@ -1,5 +1,5 @@
-# Deploy existing Ghost Mode Express backend (unchanged app code).
-FROM node:20-alpine
+# firebase-admin@14 requires Node.js 22+.
+FROM node:22-alpine
 
 WORKDIR /app
 

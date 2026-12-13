@@ -52,6 +52,15 @@ app.get('/health', (_req, res) => {
         return false;
       }
     })(),
+    firebaseAdminInitError: (() => {
+      try {
+        const fa = require('./firebaseAuth');
+        if (fa.isFirebaseAdminReady()) return null;
+        return fa.getFirebaseAdminInitError();
+      } catch {
+        return 'firebase_admin_health_probe_failed';
+      }
+    })(),
     firebaseProjectId: (() => {
       try {
         return require('./firebaseAuth').getConfiguredFirebaseProjectId();

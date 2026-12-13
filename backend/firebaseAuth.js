@@ -1,9 +1,22 @@
 /**
- * Firebase ID token verification (Batch 8 hardened).
+ * Firebase ID token verification (Batch 8 hardened; Batch 10 Admin v14 modular).
  *
  * When quota or premium enforcement is active, billable routes must fail closed
  * if Firebase Admin is unavailable — never trust client-supplied account IDs.
+ *
+ * firebase-admin@14 removed the namespaced API (admin.credential / admin.auth /
+ * admin.apps). Use modular entry points and expose a thin shim for callers that
+ * still expect admin.auth() / admin.firestore().
  */
+
+const {
+  initializeApp,
+  getApps,
+  cert,
+  applicationDefault,
+} = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore } = require('firebase-admin/firestore');
 
 let adminApp = null;
 let initError = null;
@@ -51,37 +64,52 @@ function loadServiceAccount() {
   return { ok: true, serviceAccount: parsed, projectId: parsed.project_id };
 }
 
+function wrapAdminApp(app) {
+  return {
+    app,
+    auth: () => getAuth(app),
+    firestore: () => getFirestore(app),
+  };
+}
+
 function getAdmin() {
-  if (adminApp) return { ok: true, admin: require('firebase-admin') };
+  if (adminApp) return { ok: true, admin: wrapAdminApp(adminApp) };
   if (initError) return { ok: false, error: initError };
 
   try {
-    // eslint-disable-next-line global-require
-    const admin = require('firebase-admin');
-    if (admin.apps && admin.apps.length) {
-      adminApp = admin.app();
-      return { ok: true, admin };
+    const existing = getApps();
+    if (existing.length) {
+      adminApp = existing[0];
+      return { ok: true, admin: wrapAdminApp(adminApp) };
     }
 
     const loaded = loadServiceAccount();
     if (loaded.ok) {
-      admin.initializeApp({
-        credential: admin.credential.cert(loaded.serviceAccount),
+      adminApp = initializeApp({
+        credential: cert(loaded.serviceAccount),
+        projectId: loaded.projectId,
       });
     } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      admin.initializeApp({
-        credential: admin.credential.applicationDefault(),
+      adminApp = initializeApp({
+        credential: applicationDefault(),
       });
     } else {
       initError = loaded.error || 'firebase_admin_not_configured';
       return { ok: false, error: initError };
     }
 
-    adminApp = admin.app();
-    return { ok: true, admin };
+    return { ok: true, admin: wrapAdminApp(adminApp) };
   } catch (error) {
     // Never surface raw stack/key material to API clients.
-    initError = 'firebase_admin_init_failed';
+    const code = error && error.code ? String(error.code) : '';
+    initError = code.startsWith('app/')
+      ? 'firebase_admin_init_failed'
+      : 'firebase_admin_init_failed';
+    // Safe operational breadcrumb only — no PEM / JSON / emails.
+    console.warn('[firebaseAuth] Admin init failed', {
+      code: initError,
+      name: error && error.name ? String(error.name) : 'Error',
+    });
     return { ok: false, error: initError };
   }
 }
@@ -96,6 +124,15 @@ function isFirebaseAuthConfigured() {
 /** True only when Admin SDK initializes successfully with an approved SA. */
 function isFirebaseAdminReady() {
   return getAdmin().ok === true;
+}
+
+/** Safe error code when Admin is not ready (never includes secrets). */
+function getFirebaseAdminInitError() {
+  if (adminApp) return null;
+  if (initError) return initError;
+  const loaded = loadServiceAccount();
+  if (!loaded.ok) return loaded.error;
+  return null;
 }
 
 function getConfiguredFirebaseProjectId() {
@@ -230,6 +267,7 @@ function __resetFirebaseAuthForTests() {
 module.exports = {
   isFirebaseAuthConfigured,
   isFirebaseAdminReady,
+  getFirebaseAdminInitError,
   getConfiguredFirebaseProjectId,
   requiresFirebaseIdentity,
   verifyIdTokenFromRequest,
