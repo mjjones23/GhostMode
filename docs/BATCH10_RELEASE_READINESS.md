@@ -22,7 +22,7 @@
 | Expo SDK | **58** |
 | React Native | **0.88.1** |
 | Node engines | `>=22.13.0` |
-| `react-native-purchases` | ^12.2 autolinked (no Expo config plugin) |
+| `react-native-purchases` | 11.1.1 autolinked CocoaPods (SDK 12 needs SPM / unpublished `PurchasesHybridCommon`) |
 | `expo-audio` background playback | Configured; needs EAS build |
 | Firebase JS | 12.19.0 |
 | Backend Apple library | `@apple/app-store-server-library` |
