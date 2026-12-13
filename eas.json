@@ -11,10 +11,18 @@
     "staging": {
       "distribution": "internal",
       "channel": "staging",
+      "environment": "preview",
+      "ios": {
+        "simulator": false,
+        "resourceClass": "m-medium"
+      },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
         "EXPO_PUBLIC_USE_DEMO_PURCHASES": "true",
         "EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID": "ghost-mode-ai-dev",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "ghost-mode-ai-dev",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "ghost-mode-ai-dev.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "ghost-mode-ai-dev.appspot.com",
         "EXPO_PUBLIC_COACH_API_URL": "https://ghostmode-backend-staging-ghostmode-staging.up.railway.app"
       }
     },

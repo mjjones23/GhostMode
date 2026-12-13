@@ -1,6 +1,11 @@
+const APP_ENV = String(process.env.EXPO_PUBLIC_APP_ENV || '')
+  .trim()
+  .toLowerCase();
+const IS_STAGING = APP_ENV === 'staging';
+
 export default {
   expo: {
-    name: 'Ghost Mode',
+    name: IS_STAGING ? 'Ghost Mode Staging' : 'Ghost Mode',
     slug: 'GhostMode',
     version: '1.3.0',
     orientation: 'portrait',
@@ -10,15 +15,21 @@ export default {
     backgroundColor: '#0a0a12',
     ios: {
       supportsTablet: true,
-      bundleIdentifier: 'com.mjjones.ghostmode',
+      // Staging must sideload beside the live App Store binary.
+      bundleIdentifier: IS_STAGING
+        ? 'com.mjjones.ghostmode.staging'
+        : 'com.mjjones.ghostmode',
       userInterfaceStyle: 'dark',
       infoPlist: {
         UIStatusBarStyle: 'UIStatusBarStyleLightContent',
         UIViewControllerBasedStatusBarAppearance: false,
+        ...(IS_STAGING
+          ? { CFBundleDisplayName: 'Ghost Mode Staging' }
+          : {}),
       },
     },
     android: {
-      package: 'com.ghostmode.app',
+      package: IS_STAGING ? 'com.ghostmode.app.staging' : 'com.ghostmode.app',
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#0a0a12',

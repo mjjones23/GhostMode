@@ -165,6 +165,34 @@ async function run() {
       (p) => p === 'react-native-purchases' || p?.[0] === 'react-native-purchases'
     )
   );
+  assert.strictEqual(expo.ios.bundleIdentifier, 'com.mjjones.ghostmode');
+  assert.strictEqual(expo.name, 'Ghost Mode');
+
+  process.env.EXPO_PUBLIC_APP_ENV = 'staging';
+  clearModuleCache();
+  const stagingAppConfig = loadAppModule('app.config.js');
+  const stagingExpo = stagingAppConfig.default?.expo || stagingAppConfig.expo;
+  assert.strictEqual(stagingExpo.name, 'Ghost Mode Staging');
+  assert.strictEqual(
+    stagingExpo.ios.bundleIdentifier,
+    'com.mjjones.ghostmode.staging'
+  );
+  assert.strictEqual(stagingExpo.android.package, 'com.ghostmode.app.staging');
+  delete process.env.EXPO_PUBLIC_APP_ENV;
+  clearModuleCache();
+
+  assert.strictEqual(eas.build.staging.env.EXPO_PUBLIC_USE_DEMO_PURCHASES, 'true');
+  assert.strictEqual(eas.build.staging.environment, 'preview');
+  assert.ok(
+    String(eas.build.staging.env.EXPO_PUBLIC_COACH_API_URL).includes(
+      'ghostmode-backend-staging'
+    )
+  );
+  assert.ok(
+    !String(eas.build.staging.env.EXPO_PUBLIC_COACH_API_URL).includes(
+      'ghostmode-backend-production'
+    )
+  );
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.ok(pkg.dependencies['react-native-purchases']);
 

@@ -198,11 +198,21 @@ router.post('/chat', async (req, res) => {
       }
     }
 
+    // Mock replies still deliver a coach message — commit reserved quota so
+    // staging/mock enforcement matches free/pro limits (do not release).
     console.log('[AI Coach] OpenAI called: no (key missing)');
-    await finishRelease();
-    return res.json(
-      mockResponse(userText, 'openai not configured', personalityId)
-    );
+    await finishOk();
+    return res.json({
+      ...mockResponse(userText, 'openai not configured', personalityId),
+      quota: quota.status
+        ? {
+            remaining: quota.status.remaining,
+            limit: quota.status.limit,
+            resetsAt: quota.status.resetsAt,
+            serverTime: Date.now(),
+          }
+        : undefined,
+    });
   } catch {
     try {
       const lastUser = [...(req.body?.messages || [])]
