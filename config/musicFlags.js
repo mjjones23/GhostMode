@@ -7,6 +7,8 @@
  * Tests: __setMusicFlagOverridesForTests({ MUSIC_HUB_ENABLED: true })
  */
 
+import { isPublicFlagEnabled, isStagingAppEnv } from './publicEnv';
+
 /** Master switch for Music Hub UI + playback. */
 export const MUSIC_HUB_ENABLED = false;
 
@@ -54,6 +56,12 @@ export function isMusicHubEnabled() {
     return testOverrides.MUSIC_HUB_ENABLED;
   }
   if (MUSIC_HUB_ENABLED) return true;
+  if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_MUSIC_HUB_ENABLED)
+  ) {
+    return true;
+  }
   // Development-only testing override — never flips production defaults.
   if (typeof __DEV__ !== 'undefined' && __DEV__ && readDevOverride()) {
     return true;

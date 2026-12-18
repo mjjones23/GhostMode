@@ -308,6 +308,7 @@ function buildStatus({
   allowed,
   spendError,
 }) {
+  const nextRestoreAt = used > 0 && oldest ? oldest + effectiveWindow : null;
   const resetsAt = remaining <= 0 && oldest ? oldest + effectiveWindow : null;
   return {
     limit: effectiveLimit,
@@ -316,6 +317,8 @@ function buildStatus({
     remaining,
     resetsAt,
     resetsAtIso: resetsAt ? new Date(resetsAt).toISOString() : null,
+    nextRestoreAt,
+    nextRestoreAtIso: nextRestoreAt ? new Date(nextRestoreAt).toISOString() : null,
     allowed,
     tokenCeilingPerRequest: TOKEN_CEILING_PER_RESERVE,
     spendError: spendError || null,

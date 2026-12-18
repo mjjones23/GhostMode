@@ -207,15 +207,7 @@ export async function purchasePackage({ planId, productId, packageIdentifier } =
 
   await configurePurchases();
 
-  if (!isPremiumFeaturesEnabled()) {
-    return {
-      success: false,
-      error: 'premium_disabled',
-      message: 'Subscriptions are not enabled in this build.',
-    };
-  }
-
-  // Demo / catalog mode can never unlock Pro — including production misconfig.
+  // Demo / catalog mode can never unlock Pro or charge a card.
   if (USE_DEMO_PURCHASES || !canUseStoreKitPurchases()) {
     cachedPremiumActive = false;
     cachedProductId = null;
@@ -228,6 +220,14 @@ export async function purchasePackage({ planId, productId, packageIdentifier } =
       productId: plan.productId,
       message:
         'In-app purchases are prepared but not activated. No charge was made and Pro was not unlocked.',
+    };
+  }
+
+  if (!isPremiumFeaturesEnabled()) {
+    return {
+      success: false,
+      error: 'premium_disabled',
+      message: 'Subscriptions are not enabled in this build. No charge was made.',
     };
   }
 

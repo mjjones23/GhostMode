@@ -263,6 +263,51 @@ export async function migrateLegacyKeysToScope(
 }
 
 /**
+ * Copy recovery keys from a local:{email} scope into a cloud uid.
+ * Requires the signed-in email to own that local scope.
+ * Does not delete the local copy and does not overwrite cloud keys.
+ */
+export async function copyScopedRecoveryData({
+  fromScopeId,
+  toScopeId,
+  signedInEmail,
+  logicalKeys = LEGACY_RECOVERY_KEY_CANDIDATES,
+  consent = false,
+} = {}) {
+  if (!consent) {
+    return { ok: false, error: 'Explicit consent is required to copy recovery data.' };
+  }
+  const from = sanitizeScopeId(fromScopeId);
+  const to = sanitizeScopeId(toScopeId);
+  const email = normalizeAccountEmail(signedInEmail);
+  if (!from || !to || from === to) {
+    return { ok: false, error: 'Distinct source and destination scopes are required.' };
+  }
+  if (!from.startsWith('local:') || to.startsWith('local:')) {
+    return { ok: false, error: 'Scope copy only links a local account to a cloud account.' };
+  }
+  const fromEmail = normalizeAccountEmail(from.slice('local:'.length));
+  if (!email || fromEmail !== email) {
+    return { ok: false, error: 'Local scope does not match signed-in email.' };
+  }
+
+  let copied = 0;
+  for (const baseKey of logicalKeys) {
+    if (UNSCOPED_STORAGE_KEYS.has(baseKey)) continue;
+    const sourceKey = resolveScopedStorageKey(baseKey, from);
+    const destKey = resolveScopedStorageKey(baseKey, to);
+    const existing = await AsyncStorage.getItem(destKey);
+    if (existing != null) continue;
+    const value = await AsyncStorage.getItem(sourceKey);
+    if (value == null || value === '') continue;
+    await AsyncStorage.setItem(destKey, value);
+    copied += 1;
+  }
+
+  return { ok: true, copied, from, to, sourcePreserved: true };
+}
+
+/**
  * Activate an account scope. Does NOT migrate legacy data unless
  * migrateLegacy + consent + signedInEmail are all provided.
  */

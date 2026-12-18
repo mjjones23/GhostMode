@@ -20,6 +20,7 @@ import {
   purchasePackage,
   restorePurchases,
   openManageSubscriptions,
+  USE_DEMO_PURCHASES,
 } from '../services/purchasesService';
 import {
   getFreeFeatureList,
@@ -140,35 +141,7 @@ export default function PaywallScreen() {
     }
   };
 
-  if (!premiumOn) {
-    return (
-      <GhostSafeArea style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          <ScreenBackButton />
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Free access</Text>
-          </View>
-          <Text style={styles.title}>Everything is free right now</Text>
-          <Text style={styles.subtitle}>
-            Ghost Mode Pro subscriptions are prepared but not enabled in this
-            build. All features remain available.
-          </Text>
-          <Pressable
-            style={({ pressed }) => [
-              styles.button,
-              styles.buttonPrimary,
-              pressed && styles.buttonPressed,
-            ]}
-            onPress={() => navigation.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="Continue"
-          >
-            <Text style={styles.buttonPrimaryText}>Continue</Text>
-          </Pressable>
-        </ScrollView>
-      </GhostSafeArea>
-    );
-  }
+  const purchasesPreview = !premiumOn || USE_DEMO_PURCHASES;
 
   return (
     <GhostSafeArea style={styles.safe}>
@@ -184,9 +157,16 @@ export default function PaywallScreen() {
 
         <Text style={styles.title}>Support your recovery with Pro</Text>
         <Text style={styles.subtitle}>
-          Higher AI limits, voice coaching, and the full music library — without
-          locking away crisis support or your saved history.
+          Free includes 10 AI Coach messages every 5 hours. Pro raises that to 40.
+          Crisis support, journaling, mood check-ins, and saved history stay available
+          either way.
         </Text>
+        {purchasesPreview ? (
+          <Text style={styles.previewNote}>
+            Preview only. Choosing a plan does not charge you and does not turn on
+            production Pro.
+          </Text>
+        ) : null}
 
         <View style={styles.compareCard}>
           <Text style={styles.compareTitle}>Free</Text>
@@ -376,8 +356,16 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textAlign: 'center',
     lineHeight: 23,
-    marginBottom: 22,
+    marginBottom: 12,
     maxWidth: 320,
+  },
+  previewNote: {
+    color: '#c4b5fd',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 22,
+    maxWidth: 340,
   },
   compareCard: {
     width: '100%',

@@ -1,3 +1,4 @@
+import { getAuthHeaders } from './authTokenService';
 import { detectCrisis, CRISIS_REPLY } from '../utils/crisisSafety';
 import { getMockReply } from '../utils/mockCoach';
 import { getCoachApiUrl, isCoachApiConfigured } from '../config/api';
@@ -92,18 +93,28 @@ async function postChat(
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const headers = { 'Content-Type': 'application/json' };
+  const authHeaders = await getAuthHeaders();
+  const headers = { 'Content-Type': 'application/json', ...authHeaders };
   if (quotaOptions?.proBypassSecret) {
     headers['X-Ghost-Pro-Bypass'] = quotaOptions.proBypassSecret;
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/chat`, {
+  const send = (requestHeaders) =>
+    fetch(`${baseUrl}/chat`, {
       method: 'POST',
-      headers,
+      headers: requestHeaders,
       body: JSON.stringify(requestBody),
       signal: controller.signal,
     });
+
+  try {
+    let response = await send(headers);
+    if (response.status === 401 && authHeaders.Authorization) {
+      const refreshed = await getAuthHeaders({ forceRefresh: true });
+      if (refreshed.Authorization) {
+        response = await send({ ...headers, ...refreshed });
+      }
+    }
 
     let data = {};
     try {
@@ -193,10 +204,20 @@ export async function fetchAiQuotaStatus(accountId) {
   const timeoutId = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
 
   try {
-    const response = await fetch(
+    const authHeaders = await getAuthHeaders();
+    let response = await fetch(
       `${baseUrl}/quota?accountId=${encodeURIComponent(accountId)}`,
-      { signal: controller.signal }
+      { signal: controller.signal, headers: authHeaders }
     );
+    if (response.status === 401 && authHeaders.Authorization) {
+      const refreshed = await getAuthHeaders({ forceRefresh: true });
+      if (refreshed.Authorization) {
+        response = await fetch(
+          `${baseUrl}/quota?accountId=${encodeURIComponent(accountId)}`,
+          { signal: controller.signal, headers: refreshed }
+        );
+      }
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       return { ok: false, error: data.error || OFFLINE_USER_MESSAGE };
@@ -303,6 +324,20 @@ export async function fetchCoachReply({
       }
     );
 
+    if (enforceQuota && (status === 401 || status === 403)) {
+      return {
+        reply: null,
+        crisis: false,
+        source: 'backend',
+        mode: 'auth',
+        contextUsed: false,
+        memoriesUsed: false,
+        error:
+          data.message ||
+          'Sign in is required before AI coaching can apply your message allowance.',
+      };
+    }
+
     const quotaBlocked = parseQuotaExceededResponse(data, status);
     if (quotaBlocked) {
       return {
@@ -325,6 +360,18 @@ export async function fetchCoachReply({
         contextUsed: Boolean(data.contextUsed) || Boolean(safeContext),
         memoriesUsed: Boolean(memoriesForRequest),
         quota: data.quota || null,
+      };
+    }
+
+    if (enforceQuota) {
+      return {
+        reply: null,
+        crisis: false,
+        source: 'backend',
+        mode: 'error',
+        contextUsed: false,
+        memoriesUsed: false,
+        error: error || data.message || OFFLINE_USER_MESSAGE,
       };
     }
 

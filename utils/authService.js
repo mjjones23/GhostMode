@@ -1,7 +1,11 @@
+import { copyScopedRecoveryData, LEGACY_RECOVERY_KEY_CANDIDATES } from './accountScope';
 import {
   bindAccountStorageScope,
+  consentMigrateLegacyLocalData,
+  getLegacyLocalDataMigrationOffer,
   hydrateActiveAccountScope,
   loadLoggedInUser,
+  loadUserProfile,
   loginLocalUser,
   logoutLocalUser,
   registerLocalUser,
@@ -53,6 +57,57 @@ async function isolateCloudBoundDeviceState(activeUid = null) {
  * Legacy local recovery data is NEVER copied here — that requires explicit
  * consent + ownership verification via consentMigrateLegacyLocalData.
  */
+const LINKABLE_CLOUD_CODES = new Set([
+  'auth/user-not-found',
+  'auth/invalid-credential',
+  'auth/wrong-password',
+]);
+
+/**
+ * When cloud auth is configured, a failed Firebase login must not become a
+ * silent local success. A matching local password can link into Firebase.
+ * Network loss may keep the existing local session.
+ */
+export function resolveCloudLoginFailure({ cloudCode, localPasswordOk }) {
+  if (cloudCode === 'auth/network-request-failed' && localPasswordOk) {
+    return 'local-offline';
+  }
+  if (localPasswordOk && LINKABLE_CLOUD_CODES.has(cloudCode)) {
+    return 'link-local';
+  }
+  return 'deny';
+}
+
+async function adoptOwnedLocalProgress(user) {
+  if (!user?.uid || !user?.email || String(user.uid).startsWith('local:')) {
+    return { copied: 0 };
+  }
+  const email = String(user.email).trim().toLowerCase();
+  const copiedScope = await copyScopedRecoveryData({
+    fromScopeId: `local:${email}`,
+    toScopeId: user.uid,
+    signedInEmail: email,
+    logicalKeys: LEGACY_RECOVERY_KEY_CANDIDATES,
+    consent: true,
+  });
+  const offer = await getLegacyLocalDataMigrationOffer({
+    scopeId: user.uid,
+    signedInEmail: email,
+  });
+  const legacy = offer?.available
+    ? await consentMigrateLegacyLocalData({
+        scopeId: user.uid,
+        signedInEmail: email,
+        consent: true,
+      })
+    : { copied: 0, skipped: true };
+  return {
+    copied: (copiedScope.copied || 0) + (legacy.copied || 0),
+    scope: copiedScope,
+    legacy,
+  };
+}
+
 async function bindStorageForUser(user) {
   if (!user?.uid) {
     await unbindAccountStorageScope();
@@ -69,12 +124,11 @@ async function bindStorageForUser(user) {
 export async function signUpUser({ name, email, password }) {
   if (isFirebaseConfigured()) {
     const cloud = await cloudSignUp({ name, email, password });
-    if (cloud.ok) {
-      await bindStorageForUser(cloud.user);
-      await isolateCloudBoundDeviceState(cloud.user?.uid || null);
-      return cloud;
-    }
-    // Fall back to local so development never bricks signup.
+    if (!cloud.ok) return cloud;
+    await bindStorageForUser(cloud.user);
+    await isolateCloudBoundDeviceState(cloud.user?.uid || null);
+    await adoptOwnedLocalProgress(cloud.user);
+    return cloud;
   }
 
   const result = await registerLocalUser({ name, email, password });
@@ -95,12 +149,61 @@ export async function loginUser({ email, password }) {
   if (isFirebaseConfigured()) {
     const cloud = await cloudLogin({ email, password });
     if (cloud.ok) {
-      // Bind recovery storage to this uid; drop other accounts' sync residue.
-      // Do not copy legacy device data into a newly signed-in account.
       await bindStorageForUser(cloud.user);
       await isolateCloudBoundDeviceState(cloud.user?.uid || null);
+      await adoptOwnedLocalProgress(cloud.user);
       return cloud;
     }
+
+    const local = await loginLocalUser({ email, password });
+    const decision = resolveCloudLoginFailure({
+      cloudCode: cloud.code,
+      localPasswordOk: Boolean(local.ok),
+    });
+
+    if (decision === 'link-local') {
+      const linked = await cloudSignUp({
+        name: local.user?.name,
+        email,
+        password,
+      });
+      if (linked.ok) {
+        await bindStorageForUser(linked.user);
+        await isolateCloudBoundDeviceState(linked.user?.uid || null);
+        await adoptOwnedLocalProgress(linked.user);
+        return { ...linked, migratedFromLocal: true };
+      }
+      await logoutLocalUser();
+      if (linked.code === 'auth/email-already-in-use') {
+        return {
+          ok: false,
+          code: 'auth/wrong-password',
+          message: 'Incorrect email or password.',
+        };
+      }
+      return linked;
+    }
+
+    if (decision === 'local-offline') {
+      const localUser = mapLocalUser(local.user);
+      await bindStorageForUser(localUser);
+      await isolateCloudBoundDeviceState(null);
+      return {
+        ok: true,
+        user: localUser,
+        mode: 'local',
+        offline: true,
+      };
+    }
+
+    if (local.ok) {
+      await logoutLocalUser();
+    }
+    return {
+      ok: false,
+      code: cloud.code || null,
+      message: cloud.message || 'Could not sign in.',
+    };
   }
 
   const result = await loginLocalUser({ email, password });
@@ -167,7 +270,23 @@ export function getAuthStatus() {
 }
 
 export async function sendPasswordResetEmail(email) {
-  return cloudSendPasswordReset(email);
+  const result = await cloudSendPasswordReset(email);
+  if (!result?.ok) return result;
+  try {
+    const profile = await loadUserProfile();
+    const localEmail = String(profile?.email || '')
+      .trim()
+      .toLowerCase();
+    const requested = String(email || '')
+      .trim()
+      .toLowerCase();
+    return {
+      ...result,
+      localAccountOnDevice: Boolean(localEmail && localEmail === requested),
+    };
+  } catch {
+    return result;
+  }
 }
 
 export async function sendEmailVerification() {

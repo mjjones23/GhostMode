@@ -30,12 +30,13 @@ import { navigateToAppScreen } from '../navigation/navigationHelpers';
 import { useNavigation } from '@react-navigation/native';
 import {
   checkBackendStatus,
+  fetchAiQuotaStatus,
   fetchCoachReply,
 } from '../services/aiService';
 import { loadCoachPersonalizationContext } from '../utils/coachContext';
 import { useAuth } from '../context/AuthContext';
 import { usePremium } from '../context/PremiumContext';
-import { clientShouldEnforceQuota } from '../utils/aiQuota';
+import { clientShouldEnforceQuota, formatQuotaAllowance } from '../utils/aiQuota';
 import AiLimitCard from '../components/AiLimitCard';
 import AudioRecommendCard from '../components/AudioRecommendCard';
 import CoachPersonalityPicker from '../components/CoachPersonalityPicker';
@@ -224,7 +225,7 @@ function BackendStatusSection({ status, backendMode, lastReplyMode, errorHint })
     } else if (backendMode === 'openai') {
       statusLabel = 'Backend connected · AI replies';
     } else if (backendMode === 'mock') {
-      statusLabel = 'Backend connected · Mock replies';
+      statusLabel = 'Backend connected · Mock replies (not live OpenAI)';
     } else {
       statusLabel = 'Backend connected';
     }
@@ -243,6 +244,11 @@ function BackendStatusSection({ status, backendMode, lastReplyMode, errorHint })
         />
         <Text style={styles.statusLabel}>{statusLabel}</Text>
       </View>
+      {isConnected && backendMode === 'mock' ? (
+        <Text style={styles.statusHint}>
+          Practice replies only. Message limits still apply. Live OpenAI is not connected.
+        </Text>
+      ) : null}
       {!isConnected && !isChecking && (
         <Text style={styles.statusHint}>
           {errorHint ||
@@ -290,6 +296,7 @@ export default function AICoachScreen() {
   const [lastReplyMode, setLastReplyMode] = useState(null);
   const [chatHydrated, setChatHydrated] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(null);
+  const [quotaStatus, setQuotaStatus] = useState(null);
   const [coachPersonality, setCoachPersonality] = useState(null);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
@@ -380,6 +387,20 @@ export default function AICoachScreen() {
   }, []);
 
   useEffect(() => {
+    if (!clientShouldEnforceQuota(isPremium) || !user?.uid) {
+      setQuotaStatus(null);
+      return undefined;
+    }
+    let active = true;
+    fetchAiQuotaStatus(user.uid).then((result) => {
+      if (active && result?.ok) setQuotaStatus(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isPremium, user?.uid, messages.length]);
+
+  useEffect(() => {
     scrollToBottom(true);
   }, [isTyping, scrollToBottom]);
 
@@ -406,12 +427,28 @@ export default function AICoachScreen() {
 
       if (result.quotaExceeded) {
         setQuotaExceeded(result.quotaExceeded);
+        setQuotaStatus((prev) => ({ ...(prev || {}), ...result.quotaExceeded, remaining: 0 }));
         setLastReplyMode('quota');
         await waitForRealisticReplyDelay(started);
         return;
       }
 
+      if (!result.reply) {
+        setLastReplyMode(result.mode || 'error');
+        await waitForRealisticReplyDelay(started);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-${Date.now()}`,
+            sender: 'ai',
+            text: result.error || MOCK_COACH_ERROR_FALLBACK,
+          },
+        ]);
+        return;
+      }
+
       setQuotaExceeded(null);
+      if (result.quota) setQuotaStatus((prev) => ({ ...(prev || {}), ...result.quota }));
       setLastReplyMode(result.mode || 'mock');
       await waitForRealisticReplyDelay(started);
 
@@ -531,6 +568,12 @@ export default function AICoachScreen() {
           lastReplyMode={lastReplyMode}
           errorHint={backendError}
         />
+
+        {formatQuotaAllowance(quotaStatus) ? (
+          <Text style={styles.quotaStrip} accessibilityRole="text">
+            {formatQuotaAllowance(quotaStatus)}
+          </Text>
+        ) : null}
 
         {personalitiesEnabled ? (
           <View style={styles.personalityWrap}>
@@ -777,6 +820,14 @@ const styles = StyleSheet.create({
   },
   statusDotMock: {
     backgroundColor: '#fde68a',
+  },
+  quotaStrip: {
+    color: '#c4b5fd',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 8,
+    paddingHorizontal: 20,
   },
   statusLabel: {
     color: '#e9d5ff',

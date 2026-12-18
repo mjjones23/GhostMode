@@ -1,8 +1,5 @@
 import { FREE_AI_QUOTA, PRO_AI_QUOTA } from '../config/proEntitlements';
-import {
-  isAiQuotaEnabled,
-  isPremiumFeaturesEnabled,
-} from '../config/premiumFlags';
+import { isAiQuotaEnabled } from '../config/premiumFlags';
 
 export function formatQuotaResetTime(resetsAt) {
   if (!resetsAt) return null;
@@ -32,9 +29,19 @@ export function buildQuotaLimitCopy(quota) {
 }
 
 export function clientShouldEnforceQuota(_isPro) {
-  // Free and Pro both use server windows when flags are on; limits differ by tier.
-  if (!isAiQuotaEnabled() || !isPremiumFeaturesEnabled()) return false;
+  // Free and Pro both use server windows when the quota flag is on.
+  // Premium gating is separate so staging can enforce limits without charging.
+  if (!isAiQuotaEnabled()) return false;
   return true;
+}
+
+export function formatQuotaAllowance(quota) {
+  if (!quota || quota.limit == null) return null;
+  const restore = formatQuotaResetTime(quota.nextRestoreAt || quota.resetsAt);
+  const tier = quota.pro ? 'Pro' : 'Free';
+  const remaining = Number.isFinite(quota.remaining) ? quota.remaining : 0;
+  const base = `${tier}: ${remaining} of ${quota.limit} messages left`;
+  return restore ? `${base} · restores ${restore}` : base;
 }
 
 export function parseQuotaExceededResponse(data, status) {

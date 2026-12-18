@@ -9,6 +9,8 @@
  * Tests: __setVoiceFlagOverridesForTests({ ... })
  */
 
+import { isPublicFlagEnabled, isStagingAppEnv } from './publicEnv';
+
 export const VOICE_COACHING_ENABLED = false;
 export const COACH_PERSONALITIES_ENABLED = false;
 
@@ -73,6 +75,12 @@ export function isVoiceCoachingEnabled() {
   }
   if (VOICE_COACHING_ENABLED) return true;
   if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_VOICE_COACHING_ENABLED)
+  ) {
+    return true;
+  }
+  if (
     allowDevOverride() &&
     readDevOverride(
       'EXPO_PUBLIC_VOICE_COACHING_DEV',
@@ -92,6 +100,12 @@ export function isCoachPersonalitiesEnabled() {
     return testOverrides.COACH_PERSONALITIES_ENABLED;
   }
   if (COACH_PERSONALITIES_ENABLED) return true;
+  if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_COACH_PERSONALITIES_ENABLED)
+  ) {
+    return true;
+  }
   if (
     allowDevOverride() &&
     readDevOverride(

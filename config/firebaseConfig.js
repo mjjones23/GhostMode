@@ -12,11 +12,28 @@
  *    until Console Auth + Firestore rules are verified
  */
 
+import Constants from 'expo-constants';
 import { isCloudAuthEnabled } from './cloudFlags';
 import {
   isStagingBuild,
   validateFirebaseProjectForEnv,
 } from './stagingGuard';
+
+function extraFirebase() {
+  const extra =
+    Constants.expoConfig?.extra?.firebase ||
+    Constants.manifest?.extra?.firebase ||
+    {};
+  return extra && typeof extra === 'object' ? extra : {};
+}
+
+function readPublic(envValue, extraValue) {
+  const fromEnv = String(envValue || '').trim();
+  if (fromEnv) return fromEnv;
+  return String(extraValue || '').trim();
+}
+
+const embeddedFirebase = extraFirebase();
 
 /**
  * Legacy local-only switch. Prefer isCloudAuthEnabled() + isFirebaseConfigured().
@@ -26,12 +43,24 @@ export const USE_LOCAL_AUTH = !isCloudAuthEnabled();
 
 /** Firebase project settings — loaded from EXPO_PUBLIC_* env (never hardcode secrets). */
 export const firebaseConfig = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '',
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '',
+  apiKey: readPublic(process.env.EXPO_PUBLIC_FIREBASE_API_KEY, embeddedFirebase.apiKey),
+  authDomain: readPublic(
+    process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    embeddedFirebase.authDomain
+  ),
+  projectId: readPublic(
+    process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+    embeddedFirebase.projectId
+  ),
+  storageBucket: readPublic(
+    process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    embeddedFirebase.storageBucket
+  ),
+  messagingSenderId: readPublic(
+    process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    embeddedFirebase.messagingSenderId
+  ),
+  appId: readPublic(process.env.EXPO_PUBLIC_FIREBASE_APP_ID, embeddedFirebase.appId),
 };
 
 export function hasFirebaseEnvConfig() {

@@ -3,6 +3,28 @@ const APP_ENV = String(process.env.EXPO_PUBLIC_APP_ENV || '')
   .toLowerCase();
 const IS_STAGING = APP_ENV === 'staging';
 
+const firebasePublic = {
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '',
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '',
+};
+
+if (IS_STAGING && process.env.EAS_BUILD === 'true') {
+  const missing = ['apiKey', 'authDomain', 'projectId', 'appId'].filter(
+    (key) => !String(firebasePublic[key] || '').trim()
+  );
+  if (missing.length) {
+    throw new Error(
+      `Staging build is missing Firebase client config (${missing.join(
+        ', '
+      )}). Set EXPO_PUBLIC_FIREBASE_* on the EAS preview environment before building.`
+    );
+  }
+}
+
 export default {
   expo: {
     name: IS_STAGING ? 'Ghost Mode Staging' : 'Ghost Mode',
@@ -84,6 +106,7 @@ export default {
       appEnv: process.env.EXPO_PUBLIC_APP_ENV || 'unspecified',
       stagingFirebaseProjectId:
         process.env.EXPO_PUBLIC_STAGING_FIREBASE_PROJECT_ID || '',
+      firebase: firebasePublic,
       eas: {
         projectId: '40468da6-38a7-4f72-b9d9-b7419c615631',
       },

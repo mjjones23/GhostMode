@@ -95,6 +95,7 @@ function buildStatus(timestamps, now, limit = FREE_LIMIT, windowMs = WINDOW_MS) 
   const used = timestamps.length;
   const remaining = Math.max(0, limit - used);
   const oldest = timestamps[0] || null;
+  const nextRestoreAt = used > 0 && oldest ? oldest + windowMs : null;
   const resetsAt = used >= limit && oldest ? oldest + windowMs : null;
 
   return {
@@ -104,6 +105,8 @@ function buildStatus(timestamps, now, limit = FREE_LIMIT, windowMs = WINDOW_MS) 
     remaining,
     resetsAt,
     resetsAtIso: resetsAt ? new Date(resetsAt).toISOString() : null,
+    nextRestoreAt,
+    nextRestoreAtIso: nextRestoreAt ? new Date(nextRestoreAt).toISOString() : null,
     allowed: remaining > 0,
   };
 }

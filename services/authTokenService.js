@@ -10,7 +10,7 @@ import { isFirebaseConfigured } from '../config/firebaseConfig';
 /**
  * @returns {Promise<{ token: string|null, uid: string|null, provider: string|null }>}
  */
-export async function getVerifiedIdToken() {
+export async function getVerifiedIdToken({ forceRefresh = false } = {}) {
   if (!isCloudAuthEnabled() || !isFirebaseConfigured()) {
     return { token: null, uid: null, provider: null };
   }
@@ -25,7 +25,7 @@ export async function getVerifiedIdToken() {
     if (!user) {
       return { token: null, uid: null, provider: null };
     }
-    const token = await user.getIdToken(/* forceRefresh */ false);
+    const token = await user.getIdToken(Boolean(forceRefresh));
     return {
       token: token || null,
       uid: user.uid || null,
@@ -36,8 +36,8 @@ export async function getVerifiedIdToken() {
   }
 }
 
-export async function getAuthHeaders() {
-  const { token } = await getVerifiedIdToken();
+export async function getAuthHeaders({ forceRefresh = false } = {}) {
+  const { token } = await getVerifiedIdToken({ forceRefresh });
   if (!token) return {};
   return {
     Authorization: `Bearer ${token}`,

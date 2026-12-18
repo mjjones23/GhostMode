@@ -42,9 +42,12 @@ export default function ForgotPasswordScreen() {
         return;
       }
 
+      const localNote = result.localAccountOnDevice
+        ? ' This device also has a local account for that email. Sign in once with your current password so Ghost Mode can link it. A reset email does not change a device-only password until that link exists.'
+        : '';
       Alert.alert(
         'Check your email',
-        'If an account exists for that address, you will receive a password reset link shortly.',
+        `If a cloud account exists for that address, a password reset link is on the way.${localNote}`,
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
     } finally {
@@ -64,8 +67,9 @@ export default function ForgotPasswordScreen() {
 
         <Text style={styles.title}>Reset password</Text>
         <Text style={styles.subtitle}>
-          Enter the email for your Ghost Mode account. We will send a reset link when cloud
-          authentication is active.
+          {cloudReady
+            ? 'Enter your account email. If cloud sign-in is active, Ghost Mode sends a reset link. The link updates the cloud password.'
+            : 'Enter the email for your Ghost Mode account. Email reset is available when cloud authentication is active. Your local password still works on this device.'}
         </Text>
 
         <AuthTextField

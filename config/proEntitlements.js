@@ -104,8 +104,7 @@ export function hasEntitlement(entitlementKey, isPro) {
 
 export function shouldEnforceAiQuota(_isPro) {
   if (!isAiQuotaEnabled()) return false;
-  if (!isPremiumFeaturesEnabled()) return false;
-  return true; // both free and pro may have windows; limits differ server-side
+  return true;
 }
 
 export function getAiQuotaForTier(isPro) {

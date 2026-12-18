@@ -185,6 +185,8 @@ router.post('/chat', async (req, res) => {
                 remaining: quota.status.remaining,
                 limit: quota.status.limit,
                 resetsAt: quota.status.resetsAt,
+                nextRestoreAt: quota.status.nextRestoreAt || null,
+                pro: Boolean(quota.pro),
                 serverTime: Date.now(),
               }
             : undefined,
@@ -209,6 +211,8 @@ router.post('/chat', async (req, res) => {
             remaining: quota.status.remaining,
             limit: quota.status.limit,
             resetsAt: quota.status.resetsAt,
+            nextRestoreAt: quota.status.nextRestoreAt || null,
+            pro: Boolean(quota.pro),
             serverTime: Date.now(),
           }
         : undefined,

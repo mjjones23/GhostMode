@@ -1,3 +1,5 @@
+import { isPublicFlagEnabled, isStagingAppEnv } from './publicEnv';
+
 /**
  * Cloud auth / sync / migration flags (Batch 2–4).
  * Keep all production-facing switches OFF until Firebase + rules are reviewed.
@@ -33,29 +35,17 @@ export function __clearCloudFlagOverridesForTests() {
   testOverrides = null;
 }
 
-function isStagingBuildEnv() {
-  return (
-    String(process.env.EXPO_PUBLIC_APP_ENV || '')
-      .trim()
-      .toLowerCase() === 'staging'
-  );
-}
-
-function stagingEnvEnabled(name) {
-  if (!isStagingBuildEnv()) return false;
-  return ['1', 'true', 'yes', 'on'].includes(
-    String(process.env[name] || '')
-      .trim()
-      .toLowerCase()
-  );
-}
-
 export function isCloudAuthEnabled() {
   if (testOverrides && typeof testOverrides.CLOUD_AUTH_ENABLED === 'boolean') {
     return testOverrides.CLOUD_AUTH_ENABLED;
   }
-  // Staging-only opt-in for iPhone QA — production constant stays false.
-  if (stagingEnvEnabled('EXPO_PUBLIC_CLOUD_AUTH_ENABLED')) return true;
+  // Static env access so EAS inlines the staging opt-in. Production constant stays false.
+  if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_CLOUD_AUTH_ENABLED)
+  ) {
+    return true;
+  }
   return CLOUD_AUTH_ENABLED;
 }
 
@@ -63,12 +53,24 @@ export function isCloudSyncEnabled() {
   if (testOverrides && typeof testOverrides.CLOUD_SYNC_ENABLED === 'boolean') {
     return testOverrides.CLOUD_SYNC_ENABLED;
   }
+  if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_CLOUD_SYNC_ENABLED)
+  ) {
+    return true;
+  }
   return CLOUD_SYNC_ENABLED;
 }
 
 export function isCloudMigrationEnabled() {
   if (testOverrides && typeof testOverrides.CLOUD_MIGRATION_ENABLED === 'boolean') {
     return testOverrides.CLOUD_MIGRATION_ENABLED;
+  }
+  if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_CLOUD_MIGRATION_ENABLED)
+  ) {
+    return true;
   }
   return CLOUD_MIGRATION_ENABLED;
 }

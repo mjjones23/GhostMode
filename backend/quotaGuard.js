@@ -233,8 +233,11 @@ async function readAiQuota(req) {
     used,
     remaining,
     windowMs: WINDOW_MS,
-    resetsAt: remaining === 0 ? status.resetsAt : null,
-    resetsAtIso: remaining === 0 ? status.resetsAtIso : null,
+    resetsAt: remaining === 0 ? status.nextRestoreAt || status.resetsAt : null,
+    resetsAtIso:
+      remaining === 0 ? status.nextRestoreAtIso || status.resetsAtIso : null,
+    nextRestoreAt: status.nextRestoreAt || null,
+    nextRestoreAtIso: status.nextRestoreAtIso || null,
     allowed: remaining > 0,
     serverTime: Date.now(),
     serverTimeIso: new Date().toISOString(),

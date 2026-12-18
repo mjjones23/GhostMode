@@ -1,3 +1,5 @@
+import { isPublicFlagEnabled, isStagingAppEnv } from './publicEnv';
+
 /**
  * Ghost Mode Premium feature flag.
  *
@@ -57,6 +59,14 @@ export function isPremiumFeaturesEnabled() {
     return testOverrides.PREMIUM_ENABLED;
   }
   if (PREMIUM_ENABLED) return true;
+  // Staging can show the paywall without flipping the production constant.
+  // Demo purchases still cannot charge or grant a production entitlement.
+  if (
+    isStagingAppEnv() &&
+    isPublicFlagEnabled(process.env.EXPO_PUBLIC_PREMIUM_ENABLED)
+  ) {
+    return true;
+  }
   if (
     allowDevOverride() &&
     readDevOverride(

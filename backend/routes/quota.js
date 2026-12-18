@@ -12,7 +12,9 @@ router.get('/quota', async (req, res) => {
   try {
     const status = await readAiQuota(req);
     if (!status.ok) {
-      return res.status(400).json({ error: status.error || 'Invalid request' });
+      return res.status(Number(status.status) || 400).json({
+        error: status.error || 'Invalid request',
+      });
     }
 
     return res.json({
